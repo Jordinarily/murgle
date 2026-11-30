@@ -149,6 +149,21 @@ local function buildGeneral(category, layout)
         { "hideBagBar", "HIDE_BAG_BAR", "ApplyBagBar" },
         { "hideXPBar", "HIDE_XP_BAR", "ApplyXPBar" },
         { "hideZoneText", "HIDE_ZONE_TEXT", "ApplyZoneText" },
+        { "maxCameraZoom", "MAX_CAMERA_ZOOM", "ApplyCVars" },
+        { "instantQuestText", "INSTANT_QUEST_TEXT", "ApplyCVars" },
+        { "disableTutorials", "DISABLE_TUTORIALS", "ApplyCVars" },
+        { "maxNameplateDistance", "MAX_NAMEPLATE_DISTANCE", "ApplyCVars" },
+        { "lowWeatherDensity", "LOW_WEATHER_DENSITY", "ApplyCVars" },
+        { "gfxGroundClutter", "GFX_GROUND_CLUTTER", "ApplyCVars" },
+        { "gfxDrawDistance", "GFX_DRAW_DISTANCE", "ApplyCVars" },
+        { "gfxSmallObjects", "GFX_SMALL_OBJECTS", "ApplyCVars" },
+        { "gfxSharpen", "GFX_SHARPEN", "ApplyCVars" },
+        { "gfxWaterWeather", "GFX_WATER_WEATHER", "ApplyCVars" },
+        { "gfxShadowsLighting", "GFX_SHADOWS_LIGHTING", "ApplyCVars" },
+        { "gfxParticlesPhysics", "GFX_PARTICLES_PHYSICS", "ApplyCVars" },
+        { "disableFfxGlow", "DISABLE_FFX_GLOW", "ApplyCVars" },
+        { "fastWorldPreload", "FAST_WORLD_PRELOAD", "ApplyCVars" },
+        { "lowFrameLatency", "LOW_FRAME_LATENCY", "ApplyCVars" },
         { "hideBossBanner", "HIDE_BOSS_BANNER", "ApplyBossBanner" },
         { "hideTalkingHead", "HIDE_TALKING_HEAD", "ApplyTalkingHead" },
     }) do
@@ -159,6 +174,7 @@ local function buildGeneral(category, layout)
     action(layout, L.MOVE_BAGS, L.RESET_BAG_POSITION, Murgle.Bags.ResetPosition)
     header(layout, L.CATEGORY_AUTOMATION, L.WORLD_REFRESH_SCOPE_NOTE)
     toggle(category, "automation", "autoWorldRefresh", "AUTO_WORLD_REFRESH", apply("Automation"))
+    toggle(category, "automation", "autoReleaseBG", "AUTO_RELEASE_BG", apply("Automation"))
     choice(category, "automation", "worldRefreshMode", "AUTO_WORLD_REFRESH", {
         { "hideOnly", L.WORLD_REFRESH_HIDE_ONLY },
         { "acceptAndHide", L.WORLD_REFRESH_ACCEPT_HIDE },

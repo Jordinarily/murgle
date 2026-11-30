@@ -132,27 +132,21 @@ local function applyBagBar()
     applyVisibility(BagsBar, bagsState, MurgleDB.interface.hideBagBar == true)
 end
 
-function Interface.ApplyMicroMenu()
-    if menuState.unavailable then
-        return
+local function makeDeferredVisibility(deferKey, dbKey, state, applyFn)
+    return function()
+        if state.unavailable then
+            return
+        end
+        if MurgleDB.interface[dbKey] ~= true and state.shown == nil and not state.pending then
+            return
+        end
+        state.pending = true
+        Murgle.DeferUntilOutOfCombat(deferKey, applyFn)
     end
-    if MurgleDB.interface.hideMicroMenu ~= true and menuState.shown == nil and not menuState.pending then
-        return
-    end
-    menuState.pending = true
-    Murgle.DeferUntilOutOfCombat("interface.microMenu", applyMicroMenu)
 end
 
-function Interface.ApplyBagBar()
-    if bagsState.unavailable then
-        return
-    end
-    if MurgleDB.interface.hideBagBar ~= true and bagsState.shown == nil and not bagsState.pending then
-        return
-    end
-    bagsState.pending = true
-    Murgle.DeferUntilOutOfCombat("interface.bagBar", applyBagBar)
-end
+Interface.ApplyMicroMenu = makeDeferredVisibility("interface.microMenu", "hideMicroMenu", menuState, applyMicroMenu)
+Interface.ApplyBagBar = makeDeferredVisibility("interface.bagBar", "hideBagBar", bagsState, applyBagBar)
 
 local function applyXPBar()
     xpBarState.pending = nil
@@ -751,15 +745,82 @@ local function applyStatusBar1()
     applyVisibility(MainStatusTrackingBarContainer, statusBar1State, hide)
 end
 
-function Interface.ApplyStatusBar1()
-    if statusBar1State.unavailable then
+Interface.ApplyStatusBar1 =
+    makeDeferredVisibility("interface.statusBar1", "hideStatusBar1", statusBar1State, applyStatusBar1)
+
+local cvarToggles = {
+    { key = "maxCameraZoom", cvar = "cameraDistanceMaxZoomFactor", value = "2.6" },
+    { key = "instantQuestText", cvar = "instantQuestText", value = "1" },
+    { key = "disableTutorials", cvar = "showTutorials", value = "0" },
+    { key = "maxNameplateDistance", cvar = "nameplateMaxDistance", value = "41" },
+    { key = "lowWeatherDensity", cvar = "weatherDensity", value = "0" },
+    { key = "gfxGroundClutter", cvar = "groundEffectDensity", value = "256", gfx = true },
+    { key = "gfxDrawDistance", cvar = "farclip", value = "5000", gfx = true },
+    { key = "gfxDrawDistance", cvar = "graphicsViewDistance", value = "9", gfx = true },
+    { key = "gfxSmallObjects", cvar = "lodObjectCullSize", value = "8", gfx = true },
+    { key = "gfxSmallObjects", cvar = "lodObjectFadeScale", value = "200", gfx = true },
+    { key = "gfxSharpen", cvar = "ResampleAlwaysSharpen", value = "1", gfx = true },
+    { key = "gfxWaterWeather", cvar = "reflectionMode", value = "3", gfx = true },
+    { key = "gfxWaterWeather", cvar = "weatherDensity", value = "3", gfx = true },
+    { key = "gfxShadowsLighting", cvar = "shadowTextureSize", value = "4096", gfx = true },
+    { key = "gfxShadowsLighting", cvar = "shadowSoft", value = "1", gfx = true },
+    { key = "gfxShadowsLighting", cvar = "shadowNumCascades", value = "4", gfx = true },
+    { key = "gfxShadowsLighting", cvar = "secondaryLighting", value = "2", gfx = true },
+    { key = "gfxParticlesPhysics", cvar = "particleDensity", value = "100", gfx = true },
+    { key = "gfxParticlesPhysics", cvar = "particleDetail", value = "3", gfx = true },
+    { key = "gfxParticlesPhysics", cvar = "graphicsParticleDensity", value = "5", gfx = true },
+    { key = "gfxParticlesPhysics", cvar = "physicsLevel", value = "2", gfx = true },
+    { key = "disableFfxGlow", cvar = "ffxGlow", value = "0" },
+    { key = "fastWorldPreload", cvar = "worldPreloadNonCritical", value = "0" },
+    { key = "lowFrameLatency", cvar = "gxMaxFrameLatency", value = "1" },
+}
+local cvarPrior = {}
+
+function Interface.SetCameraZoomSpeed(value)
+    local speed = tonumber(value)
+    if not speed then
         return
     end
-    if MurgleDB.interface.hideStatusBar1 ~= true and statusBar1State.shown == nil and not statusBar1State.pending then
+    speed = math.floor(math.max(1, math.min(50, speed)) + 0.5)
+    MurgleDB.interface.cameraZoomSpeed = speed
+    if type(SetCVar) == "function" then
+        SetCVar("cameraZoomSpeed", tostring(speed))
+    end
+end
+
+function Interface.ResetGraphicsCVars()
+    for _, entry in ipairs(cvarToggles) do
+        if entry.gfx then
+            MurgleDB.interface[entry.key] = false
+            if type(SetCVar) == "function" then
+                local def = type(GetCVarDefault) == "function" and GetCVarDefault(entry.cvar) or cvarPrior[entry.cvar]
+                if def ~= nil then
+                    SetCVar(entry.cvar, def)
+                end
+            end
+            cvarPrior[entry.cvar] = nil
+        end
+    end
+end
+
+function Interface.ApplyCVars()
+    if type(GetCVar) ~= "function" or type(SetCVar) ~= "function" then
         return
     end
-    statusBar1State.pending = true
-    Murgle.DeferUntilOutOfCombat("interface.statusBar1", applyStatusBar1)
+    for _, entry in ipairs(cvarToggles) do
+        local enabled = MurgleDB.interface[entry.key] == true
+        if enabled then
+            if cvarPrior[entry.cvar] == nil then
+                cvarPrior[entry.cvar] = GetCVar(entry.cvar)
+            end
+            if GetCVar(entry.cvar) ~= entry.value then
+                SetCVar(entry.cvar, entry.value)
+            end
+        elseif cvarPrior[entry.cvar] ~= nil then
+            SetCVar(entry.cvar, cvarPrior[entry.cvar])
+            cvarPrior[entry.cvar] = nil
+        end
+    end
 end
 
 function Interface.ApplyAll()
@@ -772,6 +833,7 @@ function Interface.ApplyAll()
     Interface.ApplyTalkingHead()
     Interface.ApplyXP()
     Interface.ApplyTrackerVisibility()
+    Interface.ApplyCVars()
 end
 
 function Interface.Initialize()

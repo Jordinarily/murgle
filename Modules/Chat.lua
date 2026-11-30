@@ -2,7 +2,7 @@ local _, Murgle = ...
 local Chat = {}
 Murgle.Chat = Chat
 
-local menuState, channelState, combatLogState = {}, {}, {}
+local menuState, channelState, buttonFrameState, combatLogState = {}, {}, {}, {}
 local voiceStates = {}
 
 -- Capture only on first enable; restoring must not show a previously hidden button.
@@ -100,6 +100,7 @@ applyCleanChat = function()
     local hide = MurgleDB.chat.cleanChat == true
     applyVisibility(menuState.frame or ChatFrameMenuButton, menuState, hide)
     applyVisibility(channelState.frame or ChatFrameChannelButton, channelState, hide)
+    applyVisibility(buttonFrameState.frame or ChatFrame1ButtonFrame, buttonFrameState, hide)
     for _, name in ipairs({ "ChatFrameToggleVoiceMuteButton", "ChatFrameToggleVoiceDeafenButton" }) do
         local state = voiceStates[name]
         local frame = state and state.frame or _G[name]
@@ -131,6 +132,7 @@ function Chat.ApplyCleanChat()
         not enabled
         and menuState.shown == nil
         and channelState.shown == nil
+        and buttonFrameState.shown == nil
         and not next(voiceStates)
         and not socialFrame
         and not socialPending

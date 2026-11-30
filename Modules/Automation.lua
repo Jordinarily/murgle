@@ -427,6 +427,32 @@ function Automation.ApplyAll()
     hookedFrames[frame] = true
 end
 
+local bgReleaseFrame
+local function applyBGRelease()
+    if MurgleDB.automation.autoReleaseBG == true then
+        if not bgReleaseFrame and type(CreateFrame) == "function" then
+            bgReleaseFrame = CreateFrame("Frame")
+            bgReleaseFrame:SetScript("OnEvent", function()
+                if
+                    MurgleDB.automation.autoReleaseBG == true
+                    and type(UnitInBattleground) == "function"
+                    and UnitInBattleground("player")
+                    and (type(HasSoulstone) ~= "function" or not HasSoulstone())
+                    and type(RepopMe) == "function"
+                then
+                    RepopMe()
+                end
+            end)
+        end
+        if bgReleaseFrame then
+            bgReleaseFrame:RegisterEvent("PLAYER_DEAD")
+        end
+    elseif bgReleaseFrame then
+        bgReleaseFrame:UnregisterEvent("PLAYER_DEAD")
+    end
+end
+
 function Automation.Initialize()
     Automation.ApplyAll()
+    applyBGRelease()
 end
