@@ -82,13 +82,12 @@ Adjust WoW's native Spell Queue Window directly from Murgle.
 - Built-in help explaining how to tune the value
 - No continuous latency monitoring
 
-#### Compact Blizzard Unit Frames
+#### Blizzard Unit Frames
 
 Murgle cleans up Blizzard's existing secure unit frames without replacing them:
 
 - **Hide player name:** Suppresses the player name text above the player frame.
 - **Hide player frame:** Cleanly hides the player frame (with combat deferral).
-- **Compact frames:** Single streamlined toggle that cleans up Player, Target, Focus, and Target-of-Target frames together (removes portrait art and circular backgrounds while keeping the native shaped HP/mana bar borders, textures, and geometry).
 
 ---
 
@@ -121,7 +120,6 @@ Small native conveniences for inventory, merchants, and services.
 - **Bulk buy:** Shift-click merchant items to purchase across stacks.
 - **Train all:** Train all available spells at class trainers with a single click.
 - **Skip service gossip:** Opens flight maps and services directly when only one option exists.
-- **Skip confirmation dialogs:** Optional toggles to skip confirmation on bind-on-pickup loot and loot rolls.
 
 ---
 
@@ -136,7 +134,6 @@ Small native conveniences for inventory, merchants, and services.
 #### Tooltips
 
 - **Anchor to cursor:** Anchors tooltips to the mouse cursor (left, right, or centered).
-- **Hide in combat:** Suppresses unit, object, and corpse tooltips during combat to reduce visual clutter.
 
 ---
 
@@ -144,11 +141,11 @@ Small native conveniences for inventory, merchants, and services.
 
 #### Error Messages
 
-- Filter repetitive error spam (All vs. Important only).
+- Filter repetitive error spam (Hide All vs. Important only).
 
 #### Selective Sound Muting
 
-- Mute specific repetitive sound groups (Spell fizzles, Error speech, Train emotes, Mechanical footsteps, Mounts, Zeppelins, Clock chimes, etc.) without muting the whole game.
+- Mute specific repetitive sound groups (Spell fizzles, Error speech, Train emotes, Mechanical footsteps, Wand shoot, Bow pullback, Gun shots, Mounts, Zeppelins, Clock chimes, etc.) without muting the whole game.
 
 ---
 

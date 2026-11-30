@@ -5,9 +5,8 @@ Murgle.DEFAULTS = {
     interface = {
         hideMicroMenu = false,
         hideBagBar = false,
-        hideStatusBar1 = false,
+        hideXPBar = false,
         moveBags = false,
-        hideXP = false,
         buffTriangleMouseover = false,
         objectiveTrackerHeaders = false,
         objectiveTrackerVisibility = "always",
@@ -27,8 +26,6 @@ Murgle.DEFAULTS = {
     automation = {
         trainAll = false,
         skipServiceGossip = false,
-        confirmLootPickup = false,
-        confirmLootRolls = false,
         autoQuest = false,
         autoTurnIn = false,
         autoWorldRefresh = true,
@@ -52,12 +49,10 @@ Murgle.DEFAULTS = {
     frames = {
         hidePlayerName = false,
         hidePlayerFrame = false,
-        compactFrames = false,
     },
     tooltip = {
         cursorAnchor = false,
         anchor = "right",
-        hideInCombat = false,
     },
     errors = {
         mode = "important",
@@ -76,6 +71,9 @@ Murgle.DEFAULTS = {
         muteTrains = false,
         muteMechanicalSteps = false,
         muteErrorSpeech = false,
+        muteWandShoot = false,
+        muteBowPullback = false,
+        muteGunShots = false,
     },
 }
 
@@ -99,6 +97,15 @@ function Murgle.ApplyDefaults(db)
     fill(db, Murgle.DEFAULTS)
     -- Clean retired keys
     if db.interface then
+        if db.interface.hideXPBar == nil then
+            if db.interface.hideStatusBar1 ~= nil then
+                db.interface.hideXPBar = db.interface.hideStatusBar1 == true
+            elseif db.interface.hideXP ~= nil then
+                db.interface.hideXPBar = db.interface.hideXP == true
+            end
+        end
+        db.interface.hideStatusBar1 = nil
+        db.interface.hideXP = nil
         db.interface.holdActionPages = nil
         db.interface.holdShiftPage = nil
         db.interface.holdCtrlPage = nil
@@ -135,6 +142,8 @@ function Murgle.ApplyDefaults(db)
     if db.automation then
         db.automation.useQuestStarters = nil
         db.automation.warnLowRank = nil
+        db.automation.confirmLootPickup = nil
+        db.automation.confirmLootRolls = nil
     end
     if db.lootVendors then
         db.lootVendors.openClams = nil
@@ -150,9 +159,7 @@ function Murgle.ApplyDefaults(db)
         db.chat.hideVoiceButtons = nil
     end
     if db.frames then
-        if db.frames.compactFrames == nil and (db.frames.cleanPlayer == true or db.frames.cleanTarget == true) then
-            db.frames.compactFrames = true
-        end
+        db.frames.compactFrames = nil
         db.frames.cleanPlayer = nil
         db.frames.cleanTarget = nil
         db.frames.cleanTargetOfTarget = nil
@@ -165,6 +172,7 @@ function Murgle.ApplyDefaults(db)
         db.tooltip.spellDetails = nil
         db.tooltip.compact = nil
         db.tooltip.itemDetails = nil
+        db.tooltip.hideInCombat = nil
     end
     if db.errors and db.errors.mode == "hidden" then
         db.errors.mode = "all"

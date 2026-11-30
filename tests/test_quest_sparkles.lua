@@ -4,6 +4,7 @@ local UI = dofile("tests/ui_helpers.lua")
 local function withSparkles(fn, enabled)
     local values = {
         outlineModeShowLootEffectWhenDisabled = "0",
+        Outline = "0",
         graphicsOutlineMode = "2",
         OutlineEngineMode = "2",
         raidGraphicsOutlineMode = "1",
@@ -47,12 +48,13 @@ end)
 test("quest sparkles apply only native CVars and preserve originals through reload and reset", function()
     withSparkles(function(M, values, state)
         eq(values.outlineModeShowLootEffectWhenDisabled, "1")
-        eq(values.graphicsOutlineMode, "0")
-        eq(values.OutlineEngineMode, "0")
-        eq(values.raidGraphicsOutlineMode, "0")
-        eq(values.RAIDOutlineEngineMode, "0")
+        eq(values.Outline, "3")
+        eq(values.graphicsOutlineMode, "2")
+        eq(values.OutlineEngineMode, "2")
+        eq(values.raidGraphicsOutlineMode, "2")
+        eq(values.RAIDOutlineEngineMode, "2")
         M.Quests.ApplyAll()
-        eq(state.writes, 5)
+        eq(state.writes, 4)
         H.loadAddonFile("Modules/Quests.lua", M)
         M.Quests.Initialize()
         M.ResetDB()
@@ -75,7 +77,7 @@ test("quest sparkle preflight rejects unavailable secure and read-only CVars bef
             state[key] = nil
         end
         M.Quests.ApplyAll()
-        eq(state.writes, 5)
+        eq(state.writes, 4)
     end)
 end)
 
@@ -87,10 +89,10 @@ test("quest sparkle disable preserves external graphics changes and explicit app
         eq(values.graphicsOutlineMode, "3")
         MurgleDB.quests.sparkles = true
         M.Quests.ApplyAll()
-        eq(values.graphicsOutlineMode, "0")
-        values.graphicsOutlineMode = "2"
+        eq(values.graphicsOutlineMode, "2")
+        values.graphicsOutlineMode = "1"
         M.Quests.ApplyAll()
-        eq(values.graphicsOutlineMode, "0")
+        eq(values.graphicsOutlineMode, "2")
         MurgleDB.quests.sparkles = false
         M.Quests.ApplyAll()
         eq(values.graphicsOutlineMode, "3")
@@ -132,7 +134,7 @@ test("quest sparkle partial restore retry retains external engine preference acr
         end
         MurgleDB.quests.sparkles = false
         M.Quests.ApplyAll()
-        eq(values.OutlineEngineMode, "2")
+        eq(values.OutlineEngineMode, "3")
         fail = false
         H.loadAddonFile("Modules/Quests.lua", M)
         M.Quests.ApplyAll()

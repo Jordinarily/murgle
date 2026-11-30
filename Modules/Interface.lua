@@ -1,8 +1,67 @@
 local _, Murgle = ...
 local Interface = {}
+local menuState, bagsState, xpBarState, trackerHeaderState, questHeaderState, zoneState, bossState, talkingState, trackerVisibility, clockState, calendarState, trackingState, zoomInState, zoomOutState, headerState, dayNightState, compartmentState, borderState, squareState, statusBar1State =
+    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
+
+local function initState(state)
+    state.pending = nil
+    state.unavailable = false
+    state.shown = nil
+    state.frame = nil
+end
+
+-- Initialize all state tables
+initState(menuState)
+initState(bagsState)
+initState(xpBarState)
+initState(trackerHeaderState)
+initState(questHeaderState)
+initState(zoneState)
+initState(bossState)
+initState(talkingState)
+initState(trackerVisibility)
+initState(clockState)
+initState(calendarState)
+initState(trackingState)
+initState(zoomInState)
+initState(zoomOutState)
+initState(headerState)
+initState(dayNightState)
+initState(compartmentState)
+initState(borderState)
+initState(squareState)
+initState(statusBar1State)
+local function initState(state)
+    state.pending = nil
+    state.unavailable = false
+    state.shown = nil
+    state.frame = nil
+end
+
+-- Initialize all state tables
+initState(menuState)
+initState(bagsState)
+initState(xpBarState)
+initState(trackerHeaderState)
+initState(questHeaderState)
+initState(zoneState)
+initState(bossState)
+initState(talkingState)
+initState(trackerVisibility)
+initState(clockState)
+initState(calendarState)
+initState(trackingState)
+initState(zoomInState)
+initState(zoomOutState)
+initState(headerState)
+initState(dayNightState)
+initState(compartmentState)
+initState(borderState)
+initState(squareState)
+initState(statusBar1State)
 Murgle.Interface = Interface
 
-local menuState, bagsState, statusBar1State = {}, {}, {}
+local menuState, bagsState, xpBarState = {}, {}, {}
 local trackerHeaderState, questHeaderState = {}, {}
 local zoneState = {}
 local zoneEvents = { "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }
@@ -17,8 +76,7 @@ local function cancelUnusedStartupRetry()
     end
     local settings = MurgleDB.interface
     if
-        settings.hideXP ~= true
-        and settings.hideStatusBar1 ~= true
+        settings.hideXPBar ~= true
         and settings.hideMicroMenu ~= true
         and settings.hideBagBar ~= true
         and settings.objectiveTrackerHeaders ~= true
@@ -96,20 +154,20 @@ function Interface.ApplyBagBar()
     Murgle.DeferUntilOutOfCombat("interface.bagBar", applyBagBar)
 end
 
-local function applyStatusBar1()
-    statusBar1State.pending = nil
-    local frame = statusBar1State.frame or MainStatusTrackingBarContainer
-    local hide = MurgleDB.interface.hideStatusBar1 == true
-    if hide and frame and type(frame.HookScript) == "function" and statusBar1State.hooked ~= frame then
+local function applyXPBar()
+    xpBarState.pending = nil
+    local frame = xpBarState.frame or MainStatusTrackingBarContainer
+    local hide = MurgleDB.interface.hideXPBar == true
+    if hide and frame and type(frame.HookScript) == "function" and xpBarState.hooked ~= frame then
         frame:HookScript("OnShow", function(self)
-            if MurgleDB.interface.hideStatusBar1 == true and statusBar1State.frame == self then
-                statusBar1State.shown = true
-                Interface.ApplyStatusBar1()
+            if MurgleDB.interface.hideXPBar == true and xpBarState.frame == self then
+                xpBarState.shown = true
+                Interface.ApplyXPBar()
             end
         end)
-        statusBar1State.hooked = frame
+        xpBarState.hooked = frame
     end
-    applyVisibility(frame, statusBar1State, hide)
+    applyVisibility(frame, xpBarState, hide)
     if hide and GameTooltip and type(GameTooltip.GetOwner) == "function" and type(GameTooltip.Hide) == "function" then
         local owner = GameTooltip:GetOwner()
         if owner and (owner == frame or (type(owner.IsDescendantOf) == "function" and owner:IsDescendantOf(frame))) then
@@ -118,16 +176,16 @@ local function applyStatusBar1()
     end
 end
 
-function Interface.ApplyStatusBar1()
+function Interface.ApplyXPBar()
     cancelUnusedStartupRetry()
-    if statusBar1State.unavailable then
+    if xpBarState.unavailable then
         return
     end
-    if MurgleDB.interface.hideStatusBar1 ~= true and statusBar1State.shown == nil and not statusBar1State.pending then
+    if MurgleDB.interface.hideXPBar ~= true and xpBarState.shown == nil and not xpBarState.pending then
         return
     end
-    statusBar1State.pending = true
-    Murgle.DeferUntilOutOfCombat("interface.statusBar1", applyStatusBar1)
+    xpBarState.pending = true
+    Murgle.DeferUntilOutOfCombat("interface.xpBar", applyXPBar)
 end
 
 local function applyHeader(frame, state)
@@ -676,6 +734,32 @@ function Interface.AutoDetectSpellQueueWindow()
         return
     end
     Interface.SetSpellQueueWindow(latency + 150)
+end
+
+local function applyStatusBar1()
+    statusBar1State.pending = nil
+    local hide = MurgleDB.interface.hideStatusBar1 == true
+    local frame = statusBar1State.frame or MainStatusTrackingBarContainer
+    if hide and frame and not statusBar1State.hooked and type(frame.HookScript) == "function" then
+        statusBar1State.hooked = true
+        frame:HookScript("OnShow", function(self)
+            if MurgleDB.interface.hideStatusBar1 == true then
+                self:Hide()
+            end
+        end)
+    end
+    applyVisibility(MainStatusTrackingBarContainer, statusBar1State, hide)
+end
+
+function Interface.ApplyStatusBar1()
+    if statusBar1State.unavailable then
+        return
+    end
+    if MurgleDB.interface.hideStatusBar1 ~= true and statusBar1State.shown == nil and not statusBar1State.pending then
+        return
+    end
+    statusBar1State.pending = true
+    Murgle.DeferUntilOutOfCombat("interface.statusBar1", applyStatusBar1)
 end
 
 function Interface.ApplyAll()

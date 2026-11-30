@@ -116,7 +116,7 @@ end)
 test("minimap startup in combat applies saved choices only after combat", function()
     UI.withAddon(function(M, state)
         eq(GameTimeFrame.changes, 0)
-        eq(M.GetDeferredCount(), 11)
+        eq(M.GetDeferredCount(), 12)
         state.combat = false
         local core = state.frames[1]
         core.scripts.OnEvent(core, "PLAYER_REGEN_ENABLED")

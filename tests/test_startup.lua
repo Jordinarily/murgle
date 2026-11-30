@@ -38,9 +38,9 @@ test("all visibility controls share combat deferral and reset restores mixed ori
     UI.withAddon(function(M, state)
         local core = state.frames[1]
         eq(#controls, 13)
-        eq(M.GetDeferredCount(), 17)
+        eq(M.GetDeferredCount(), 18)
         M.ApplyAllSettings()
-        eq(M.GetDeferredCount(), 17, "repeated application must replace queued requests")
+        eq(M.GetDeferredCount(), 18, "repeated application must replace queued requests")
         for i, control in ipairs(controls) do
             eq(control.changes, 0)
             eq(control.shown, i % 2 == 1)

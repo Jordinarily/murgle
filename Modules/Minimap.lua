@@ -3,7 +3,7 @@ local MinimapOptions = {}
 Murgle.Minimap = MinimapOptions
 
 local zoneState, clockState, calendarState, headerState = {}, {}, {}, {}
-local clockWaiter
+local clockWaiter, clockAnchorRestore
 local trackingState, trackingBackgroundState, zoomInState, zoomOutState = {}, {}, {}, {}
 
 -- Capture only on first enable; restoring must not show a previously hidden button.
@@ -339,6 +339,39 @@ function MinimapOptions.ApplySquare()
     Murgle.DeferUntilOutOfCombat("minimap.square", applySquare)
 end
 
+local function applyClockAnchor()
+    local clean = MurgleDB.minimap and MurgleDB.minimap.cleanSquare == true
+    local clock = TimeManagerClockButton
+    if not clean and not clockAnchorRestore then
+        return
+    end
+    if
+        not clock
+        or not Minimap
+        or type(clock.ClearAllPoints) ~= "function"
+        or type(clock.SetPoint) ~= "function"
+        or type(clock.GetNumPoints) ~= "function"
+        or type(clock.GetPoint) ~= "function"
+    then
+        return
+    end
+    if clean and not clockAnchorRestore then
+        local points = {}
+        for index = 1, clock:GetNumPoints() do
+            points[index] = { clock:GetPoint(index) }
+        end
+        clockAnchorRestore = points
+        clock:ClearAllPoints()
+        clock:SetPoint("TOP", Minimap, "TOP", 0, -2)
+    elseif not clean and clockAnchorRestore then
+        clock:ClearAllPoints()
+        for _, point in ipairs(clockAnchorRestore) do
+            clock:SetPoint(unpack(point))
+        end
+        clockAnchorRestore = nil
+    end
+end
+
 function MinimapOptions.ApplyCleanSquare()
     local clean = MurgleDB.minimap.cleanSquare == true
     MurgleDB.minimap.square = clean
@@ -357,6 +390,7 @@ function MinimapOptions.ApplyCleanSquare()
     MinimapOptions.ApplyCalendar()
     MinimapOptions.ApplyAddonCompartment()
     MinimapOptions.ApplyZoomButtons()
+    Murgle.DeferUntilOutOfCombat("minimap.clockAnchor", applyClockAnchor)
 end
 
 function MinimapOptions.ApplyAll()

@@ -2,13 +2,14 @@ local _, Murgle = ...
 local Quests = {}
 Murgle.Quests = Quests
 
--- Native sparkle needs both normal and raid outline rendering disabled.
+-- Enable both classic sparkles and native object outlines for all interactables.
 local sparkleCVars = {
     { "outlineModeShowLootEffectWhenDisabled", "1" },
-    { "graphicsOutlineMode", "0" },
-    { "OutlineEngineMode", "0" },
-    { "raidGraphicsOutlineMode", "0" },
-    { "RAIDOutlineEngineMode", "0" },
+    { "Outline", "3" },
+    { "graphicsOutlineMode", "2" },
+    { "OutlineEngineMode", "2" },
+    { "raidGraphicsOutlineMode", "2" },
+    { "RAIDOutlineEngineMode", "2" },
 }
 local sparklePrior, sparkleRestoring
 

@@ -190,6 +190,29 @@ local extraFiles = {
         567042,
         567190,
     },
+    muteWandShoot = {
+        568228,
+        569185,
+        569151,
+        568765,
+        569719,
+        568090,
+        568950,
+        568935,
+    },
+    muteBowPullback = {
+        567675,
+        567676,
+        567677,
+    },
+    muteGunShots = {
+        921248,
+        921250,
+        921252,
+        921254,
+        921256,
+        921258,
+    },
 }
 local extraMuted = {}
 
@@ -264,6 +287,9 @@ local toggles = {
     "mutePiccolo",
     "muteMechanostriders",
     "muteZeppelins",
+    "muteWandShoot",
+    "muteBowPullback",
+    "muteGunShots",
 }
 
 function Sound.AreAllMuted()

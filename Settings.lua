@@ -147,8 +147,7 @@ local function buildGeneral(category, layout)
     for _, item in ipairs({
         { "hideMicroMenu", "HIDE_MICRO_MENU", "ApplyMicroMenu" },
         { "hideBagBar", "HIDE_BAG_BAR", "ApplyBagBar" },
-        { "hideStatusBar1", "HIDE_STATUS_BAR_1", "ApplyStatusBar1" },
-        { "hideXP", "HIDE_XP", "ApplyXP" },
+        { "hideXPBar", "HIDE_XP_BAR", "ApplyXPBar" },
         { "hideZoneText", "HIDE_ZONE_TEXT", "ApplyZoneText" },
         { "hideBossBanner", "HIDE_BOSS_BANNER", "ApplyBossBanner" },
         { "hideTalkingHead", "HIDE_TALKING_HEAD", "ApplyTalkingHead" },
@@ -164,7 +163,6 @@ local function buildGeneral(category, layout)
         { "hideOnly", L.WORLD_REFRESH_HIDE_ONLY },
         { "acceptAndHide", L.WORLD_REFRESH_ACCEPT_HIDE },
     }, apply("Automation"), parentEnabled("automation", "autoWorldRefresh"))
-    action(layout, L.AUTO_WORLD_REFRESH, L.APPLY_WORLD_REFRESH, Murgle.Automation.ApplyWorldRefresh)
 end
 local function buildCombat(category, layout)
     header(layout, L.SPELL_QUEUE, L.SPELL_QUEUE_HELP)
@@ -190,7 +188,6 @@ local function buildCombat(category, layout)
     header(layout, L.CATEGORY_FRAMES)
     toggle(category, "frames", "hidePlayerName", "HIDE_PLAYER_NAME", apply("Frames", "ApplyPlayerName"))
     toggle(category, "frames", "hidePlayerFrame", "HIDE_PLAYER_FRAME", apply("Frames", "ApplyPlayerFrame"))
-    toggle(category, "frames", "compactFrames", "COMPACT_FRAMES", apply("Frames", "ApplyCompact"))
 end
 local function buildMap(category, layout)
     header(layout, L.CATEGORY_MINIMAP)
@@ -223,8 +220,6 @@ local function buildItems(category, layout)
     header(layout, L.CATEGORY_ITEMS)
     toggle(category, "lootVendors", "fastLoot", "FAST_LOOT", apply("LootVendors"))
     toggle(category, "lootVendors", "ammoCount", "AMMO_COUNT", apply("Ammo"))
-    toggle(category, "automation", "confirmLootPickup", "CONFIRM_LOOT_PICKUP", apply("Interactions"))
-    toggle(category, "automation", "confirmLootRolls", "CONFIRM_LOOT_ROLLS", apply("Interactions"))
     header(layout, L.SECTION_SERVICES)
     toggle(category, "lootVendors", "autoRepair", "AUTO_REPAIR", apply("LootVendors"))
     toggle(
@@ -256,7 +251,6 @@ local function buildChat(category, layout)
         { "right", L.CURSOR_RIGHT },
         { "cursor", L.CURSOR_AT },
     }, apply("Tooltip", "ApplyCursorAnchor"), parentEnabled("tooltip", "cursorAnchor"))
-    toggle(category, "tooltip", "hideInCombat", "COMBAT_TOOLTIP_HIDE", apply("Tooltip", "ApplyCombatHide"))
 end
 local function buildSound(category, layout)
     header(layout, L.SECTION_ERRORS, L.ERROR_SCOPE_NOTE)
@@ -265,7 +259,7 @@ local function buildSound(category, layout)
         "errors",
         "mode",
         "SECTION_ERRORS",
-        { { "all", L.ALL }, { "important", L.IMPORTANT } },
+        { { "all", L.HIDE_ALL }, { "important", L.IMPORTANT } },
         apply("Errors")
     )
     header(layout, L.SECTION_SOUND, L.SOUND_HELP)
@@ -283,6 +277,9 @@ local function buildSound(category, layout)
         { "mutePiccolo", "MUTE_PICCOLO" },
         { "muteMechanostriders", "MUTE_MECHANOSTRIDERS" },
         { "muteZeppelins", "MUTE_ZEPPELINS" },
+        { "muteWandShoot", "MUTE_WAND_SHOOT" },
+        { "muteBowPullback", "MUTE_BOW_PULLBACK" },
+        { "muteGunShots", "MUTE_GUN_SHOTS" },
     }) do
         toggle(category, "sound", item[1], item[2], apply("Sound"))
     end

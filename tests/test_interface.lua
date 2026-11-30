@@ -584,12 +584,19 @@ end)
 
 test("reset before entering world releases the startup retry listener", function()
     UI.withAddon(function(M, state)
-        local startup = state.frames[#state.frames]
+        local startup
+        for _, frame in ipairs(state.frames) do
+            if frame.events and frame.events.PLAYER_ENTERING_WORLD then
+                startup = frame
+                break
+            end
+        end
+        assert(startup, "startup retry listener missing")
         eq(startup.events.PLAYER_ENTERING_WORLD, true)
         M.ResetDB()
         eq(next(startup.events), nil)
     end, function(M)
-        MurgleDB = M.ApplyDefaults({ interface = { hideXP = true } })
+        MurgleDB = M.ApplyDefaults({ interface = { hideMicroMenu = true } })
     end)
 end)
 
@@ -635,7 +642,14 @@ end)
 test("saved header cleanup retries late native creation at login and releases listener", function()
     UI.withAddon(function(M, state)
         trackerFixtures()
-        local startup = state.frames[#state.frames]
+        local startup
+        for _, frame in ipairs(state.frames) do
+            if frame.events and frame.events.PLAYER_ENTERING_WORLD then
+                startup = frame
+                break
+            end
+        end
+        assert(startup, "startup retry listener missing")
         eq(startup.events.PLAYER_ENTERING_WORLD, true)
         startup.scripts.OnEvent(startup, "PLAYER_ENTERING_WORLD")
         eq(ObjectiveTrackerFrame.Header.shown, false)

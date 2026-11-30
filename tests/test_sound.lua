@@ -191,7 +191,7 @@ test("expanded sound bulk reset and API loss retain reversible ownership", funct
         eq(#muted, 0)
         UnmuteSoundFile = unmute
         S.ApplyAll()
-        eq(#muted, 1152)
+        eq(#muted, 1169)
         eq(S.AreAllMuted(), true)
         MurgleDB.sound.muteHooves = false
         eq(S.AreAllMuted(), false)
@@ -199,8 +199,8 @@ test("expanded sound bulk reset and API loss retain reversible ownership", funct
         eq(#unmuted, 439)
         MurgleDB = { sound = {} }
         S.ApplyAll()
-        eq(#unmuted, 1152)
+        eq(#unmuted, 1169)
         S.ApplyAll()
-        eq(#unmuted, 1152)
+        eq(#unmuted, 1169)
     end)
 end)
