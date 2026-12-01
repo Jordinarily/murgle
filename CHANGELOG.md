@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.3 — 2026-12-01
+
+- Removed **Move bag window** (`Modules/Bags.lua`) to eliminate `UseContainerItem` / `ADDON_ACTION_BLOCKED` taint when right-clicking usable bag items.
+- Fixed minimap clock anchor persistence across `/reload` when **Clean square minimap** is enabled.
+- Moved graphics CVar options into their own **Graphics** subcategory with `Default / Low / Medium / High` sliders, updated hover descriptions, automatic CVar default restoration on untoggle/reset, and an inline reload notice.
+- Renamed the root settings category to **Murgle (General)** and added a **Camera zoom speed** slider.
+- Fixed **Auto-release spirit in Battlegrounds** toggling dynamically in Settings without requiring a reload.
+- Removed leftover `hideInCombat` tooltip-hooking code from `Modules/Tooltip.lua` and updated `README.md`.
+
+## 1.4.2 — 2026-11-30
+
+- Clean chat frame now hides `ChatFrame1ButtonFrame`.
+- Added pure-CVar toggles (`maxCameraZoom`, `instantQuestText`, `disableTutorials`, `maxNameplateDistance`) and **Auto-release spirit in Battlegrounds**.
+- Consolidated deferred visibility boilerplate in `Modules/Interface.lua`.
+
+## 1.4.1 — 2026-11-30
+
+- Renamed **Hide Status Bar 1** to **Hide XP bar** and removed **Compact frames**.
+- Expanded **Loot and quest sparkles** to enable native object outlines and sparkles across all interactables.
+- Added verified sound mutes for wand shoot, bow pullback, and gun shots, and renamed **Error messages** `All` option to **Hide All**.
+
 ## 1.4.0 — 2026-11-23
 
 - Streamlined options into 5 focused subcategories under Blizzard Settings.
