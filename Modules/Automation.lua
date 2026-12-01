@@ -399,34 +399,6 @@ local function onQuestEvent(frame, event, questStartItemID)
     end
 end
 
-function Automation.ApplyAll()
-    applyWorldRefresh()
-    applyRefreshToast()
-    if MurgleDB.automation.autoQuest ~= true and MurgleDB.automation.autoTurnIn ~= true then
-        acted = {}
-        return
-    end
-    local gossip = GossipFrame
-    if
-        MurgleDB.automation.autoTurnIn == true
-        and gossip
-        and not gossipHookedFrames[gossip]
-        and type(gossip.HandleShow) == "function"
-        and type(hooksecurefunc) == "function"
-    then
-        -- Native HandleShow finishes populating and displaying the gossip UI.
-        hooksecurefunc(gossip, "HandleShow", selectGossipQuest)
-        gossipHookedFrames[gossip] = true
-    end
-    local frame = QuestFrame
-    if not frame or type(frame.HookScript) ~= "function" or hookedFrames[frame] then
-        return
-    end
-    -- Run after Blizzard has populated the appropriate panel and button state.
-    frame:HookScript("OnEvent", onQuestEvent)
-    hookedFrames[frame] = true
-end
-
 local bgReleaseFrame
 local function applyBGRelease()
     if MurgleDB.automation.autoReleaseBG == true then
@@ -452,7 +424,35 @@ local function applyBGRelease()
     end
 end
 
+function Automation.ApplyAll()
+    applyWorldRefresh()
+    applyRefreshToast()
+    applyBGRelease()
+    if MurgleDB.automation.autoQuest ~= true and MurgleDB.automation.autoTurnIn ~= true then
+        acted = {}
+        return
+    end
+    local gossip = GossipFrame
+    if
+        MurgleDB.automation.autoTurnIn == true
+        and gossip
+        and not gossipHookedFrames[gossip]
+        and type(gossip.HandleShow) == "function"
+        and type(hooksecurefunc) == "function"
+    then
+        -- Native HandleShow finishes populating and displaying the gossip UI.
+        hooksecurefunc(gossip, "HandleShow", selectGossipQuest)
+        gossipHookedFrames[gossip] = true
+    end
+    local frame = QuestFrame
+    if not frame or type(frame.HookScript) ~= "function" or hookedFrames[frame] then
+        return
+    end
+    -- Run after Blizzard has populated the appropriate panel and button state.
+    frame:HookScript("OnEvent", onQuestEvent)
+    hookedFrames[frame] = true
+end
+
 function Automation.Initialize()
     Automation.ApplyAll()
-    applyBGRelease()
 end

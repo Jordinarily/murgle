@@ -143,42 +143,44 @@ local function parentEnabled(group, key, expected)
     return predicate
 end
 local function buildGeneral(category, layout)
-    header(layout, L.SECTION_GENERAL)
+    header(layout, L.SECTION_GENERAL, L.SECTION_GENERAL_HELP)
     for _, item in ipairs({
         { "hideMicroMenu", "HIDE_MICRO_MENU", "ApplyMicroMenu" },
         { "hideBagBar", "HIDE_BAG_BAR", "ApplyBagBar" },
         { "hideXPBar", "HIDE_XP_BAR", "ApplyXPBar" },
         { "hideZoneText", "HIDE_ZONE_TEXT", "ApplyZoneText" },
-        { "maxCameraZoom", "MAX_CAMERA_ZOOM", "ApplyCVars" },
-        { "instantQuestText", "INSTANT_QUEST_TEXT", "ApplyCVars" },
-        { "disableTutorials", "DISABLE_TUTORIALS", "ApplyCVars" },
-        { "maxNameplateDistance", "MAX_NAMEPLATE_DISTANCE", "ApplyCVars" },
-        { "lowWeatherDensity", "LOW_WEATHER_DENSITY", "ApplyCVars" },
-        { "gfxGroundClutter", "GFX_GROUND_CLUTTER", "ApplyCVars" },
-        { "gfxDrawDistance", "GFX_DRAW_DISTANCE", "ApplyCVars" },
-        { "gfxSmallObjects", "GFX_SMALL_OBJECTS", "ApplyCVars" },
-        { "gfxSharpen", "GFX_SHARPEN", "ApplyCVars" },
-        { "gfxWaterWeather", "GFX_WATER_WEATHER", "ApplyCVars" },
-        { "gfxShadowsLighting", "GFX_SHADOWS_LIGHTING", "ApplyCVars" },
-        { "gfxParticlesPhysics", "GFX_PARTICLES_PHYSICS", "ApplyCVars" },
-        { "disableFfxGlow", "DISABLE_FFX_GLOW", "ApplyCVars" },
-        { "fastWorldPreload", "FAST_WORLD_PRELOAD", "ApplyCVars" },
-        { "lowFrameLatency", "LOW_FRAME_LATENCY", "ApplyCVars" },
         { "hideBossBanner", "HIDE_BOSS_BANNER", "ApplyBossBanner" },
         { "hideTalkingHead", "HIDE_TALKING_HEAD", "ApplyTalkingHead" },
     }) do
         toggle(category, "interface", item[1], item[2], apply("Interface", item[3]))
     end
     toggle(category, "interface", "buffTriangleMouseover", "BUFF_TRIANGLE_HOVER", apply("Buffs"))
-    toggle(category, "interface", "moveBags", "MOVE_BAGS", apply("Bags"))
-    action(layout, L.MOVE_BAGS, L.RESET_BAG_POSITION, Murgle.Bags.ResetPosition)
+    for _, item in ipairs({
+        { "instantQuestText", "INSTANT_QUEST_TEXT", "ApplyCVars" },
+        { "disableTutorials", "DISABLE_TUTORIALS", "ApplyCVars" },
+        { "maxNameplateDistance", "MAX_NAMEPLATE_DISTANCE", "ApplyCVars" },
+        { "maxCameraZoom", "MAX_CAMERA_ZOOM", "ApplyCVars" },
+    }) do
+        toggle(category, "interface", item[1], item[2], apply("Interface", item[3]))
+    end
+    local function zoomAvailable()
+        return Murgle.Interface.GetCameraZoomSpeed() ~= nil
+    end
+    local zoom = proxy(category, "interface", "cameraZoomSpeed", "number", L.CAMERA_ZOOM_SPEED, 20, function()
+        return Murgle.Interface.GetCameraZoomSpeed() or 20
+    end, Murgle.Interface.SetCameraZoomSpeed)
+    local zoomOptions = native.CreateSliderOptions(1, 50, 1)
+    zoomOptions:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+        return tostring(math.floor(value + 0.5))
+    end)
+    native.CreateSlider(category, zoom, zoomOptions, L.CAMERA_ZOOM_SPEED_HELP):AddModifyPredicate(zoomAvailable)
     header(layout, L.CATEGORY_AUTOMATION, L.WORLD_REFRESH_SCOPE_NOTE)
     toggle(category, "automation", "autoWorldRefresh", "AUTO_WORLD_REFRESH", apply("Automation"))
-    toggle(category, "automation", "autoReleaseBG", "AUTO_RELEASE_BG", apply("Automation"))
     choice(category, "automation", "worldRefreshMode", "AUTO_WORLD_REFRESH", {
         { "hideOnly", L.WORLD_REFRESH_HIDE_ONLY },
         { "acceptAndHide", L.WORLD_REFRESH_ACCEPT_HIDE },
     }, apply("Automation"), parentEnabled("automation", "autoWorldRefresh"))
+    toggle(category, "automation", "autoReleaseBG", "AUTO_RELEASE_BG", apply("Automation"))
 end
 local function buildCombat(category, layout)
     header(layout, L.SPELL_QUEUE, L.SPELL_QUEUE_HELP)
@@ -307,6 +309,97 @@ function Settings.Refresh()
         end
     end
 end
+local graphicsHeader, graphicsResetAction, graphicsDirty
+local graphicsLevelLabels
+
+local function setInitializerTitle(init, text)
+    if not init then
+        return
+    end
+    if init.data then
+        init.data.name = text
+    else
+        init.name = text
+    end
+end
+
+local function markGraphicsDirty()
+    graphicsDirty = true
+    setInitializerTitle(graphicsHeader, L.CATEGORY_GRAPHICS .. "  |cffffd100(" .. L.RELOAD_HINT .. ")|r")
+    setInitializerTitle(graphicsResetAction, L.RELOAD_HINT)
+    local list = SettingsPanel and SettingsPanel.Container and SettingsPanel.Container.SettingsList
+    if list and list.ScrollBox and type(list.ScrollBox.ForEachFrame) == "function" then
+        list.ScrollBox:ForEachFrame(function(frame)
+            local data = type(frame.GetElementData) == "function" and frame:GetElementData()
+            local init = data and data.GetData and data:GetData()
+            if init == graphicsHeader and frame.Title and type(frame.Title.SetText) == "function" then
+                frame.Title:SetText(L.CATEGORY_GRAPHICS .. "  |cffffd100(" .. L.RELOAD_HINT .. ")|r")
+            elseif init == graphicsResetAction and frame.Text and type(frame.Text.SetText) == "function" then
+                frame.Text:SetText(L.RELOAD_HINT)
+            end
+        end)
+    end
+end
+
+local function buildGraphics(category, layout)
+    graphicsLevelLabels = graphicsLevelLabels
+        or {
+            [0] = L.GFX_LEVEL_0,
+            [1] = L.GFX_LEVEL_1,
+            [2] = L.GFX_LEVEL_2,
+            [3] = L.GFX_LEVEL_3,
+        }
+    graphicsHeader = CreateSettingsListSectionHeaderInitializer(L.CATEGORY_GRAPHICS, L.GRAPHICS_HELP)
+    layout:AddInitializer(graphicsHeader)
+    for _, item in ipairs({
+        { "groundClutter", "GFX_GROUND_CLUTTER" },
+        { "drawDistance", "GFX_DRAW_DISTANCE" },
+        { "smallObjects", "GFX_SMALL_OBJECTS" },
+        { "waterReflections", "GFX_WATER_REFLECTIONS" },
+        { "weatherDensity", "GFX_WEATHER_DENSITY" },
+        { "shadowsLighting", "GFX_SHADOWS_LIGHTING" },
+        { "particlesPhysics", "GFX_PARTICLES_PHYSICS" },
+    }) do
+        local key, labelKey = item[1], item[2]
+        local setting = proxy(category, "graphics", key, "number", L[labelKey], 0, function()
+            return MurgleDB.graphics[key] or 0
+        end, function(value)
+            local level = math.floor(math.max(0, math.min(3, tonumber(value) or 0)) + 0.5)
+            MurgleDB.graphics[key] = level
+            Murgle.Interface.ApplyGraphics(key)
+            markGraphicsDirty()
+        end)
+        local options = native.CreateSliderOptions(0, 3, 1)
+        options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, function(value)
+            local level = math.floor(math.max(0, math.min(3, tonumber(value) or 0)) + 0.5)
+            return graphicsLevelLabels[level]
+        end)
+        initializers["graphics_" .. key] = native.CreateSlider(category, setting, options, help("graphics", labelKey))
+    end
+    for _, item in ipairs({
+        { "sharpen", "GFX_SHARPEN" },
+        { "disableFfxGlow", "DISABLE_FFX_GLOW" },
+        { "fastWorldPreload", "FAST_WORLD_PRELOAD" },
+        { "lowFrameLatency", "LOW_FRAME_LATENCY" },
+    }) do
+        local key, labelKey = item[1], item[2]
+        toggle(category, "graphics", key, labelKey, function()
+            Murgle.Interface.ApplyGraphics(key)
+            markGraphicsDirty()
+        end)
+    end
+    graphicsResetAction = action(
+        layout,
+        graphicsDirty and L.RELOAD_HINT or L.GFX_RESET_DEFAULTS,
+        L.GFX_RESET_BUTTON,
+        function()
+            Murgle.Interface.ResetGraphicsCVars()
+            markGraphicsDirty()
+        end,
+        L.GFX_RESET_DEFAULTS_HELP
+    )
+end
+
 function Settings.Initialize()
     if root then
         return true
@@ -326,7 +419,7 @@ function Settings.Initialize()
     end
     native = _G.Settings
     local layout
-    root, layout = native.RegisterVerticalLayoutCategory(L.TITLE)
+    root, layout = native.RegisterVerticalLayoutCategory(L.SETTINGS_ROOT_TITLE)
     buildGeneral(root, layout)
     for _, item in ipairs({
         { L.SECTION_COMBAT, buildCombat },
@@ -334,6 +427,7 @@ function Settings.Initialize()
         { L.SECTION_ITEMS, buildItems },
         { L.SECTION_CHAT, buildChat },
         { L.CATEGORY_ERRORS_SOUND, buildSound },
+        { L.CATEGORY_GRAPHICS, buildGraphics },
     }) do
         local category, sublayout = native.RegisterVerticalLayoutSubcategory(root, item[1])
         item[2](category, sublayout)

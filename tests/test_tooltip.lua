@@ -18,7 +18,7 @@ local function withTooltip(fn)
     end
     H.withGlobals({
         MurgleDB = {
-            tooltip = { cursorAnchor = false, hideInCombat = false },
+            tooltip = { cursorAnchor = false },
         },
         GameTooltip = tip,
         UIParent = {},
@@ -120,90 +120,3 @@ test("cursor disable does not disturb a tooltip reowned by another caller", func
         eq(tip.anchor, "ANCHOR_LEFT")
     end)
 end)
-
-test("combat tooltip hiding leaves item and spell tooltips visible and removes its event on disable", function()
-    withTooltip(function(T, tip, state)
-        MurgleDB.tooltip.hideInCombat = true
-        T.ApplyCombatHide()
-        tip:Show()
-        eq(tip.shown, true)
-        state.combat = true
-        state.frames[1].scripts.OnEvent()
-        eq(tip.shown, false)
-        tip:Show()
-        eq(tip.shown, false)
-        tip.kind = 2
-        tip:Show()
-        eq(tip.shown, true, "item and spell tooltips stay visible")
-        MurgleDB.tooltip.hideInCombat = false
-        T.ApplyCombatHide()
-        eq(next(state.frames[1].events), nil)
-        tip.kind = 1
-        tip:Show()
-        eq(tip.shown, true)
-    end)
-end)
-
-test("combat tooltip hiding covers native objects and corpses without extra hooks", function()
-    withTooltip(function(T, tip, state)
-        Enum.TooltipDataType.Object, Enum.TooltipDataType.Corpse = 4, 3
-        MurgleDB.tooltip.hideInCombat = true
-        T.ApplyCombatHide()
-        for _, kind in ipairs({ 4, 3 }) do
-            tip.kind = kind
-            tip:Show()
-            eq(tip.shown, true, "out of combat remains native")
-            state.combat = true
-            state.frames[1].scripts.OnEvent()
-            eq(tip.shown, false, "existing world tooltip hides on combat entry")
-            tip:Show()
-            eq(tip.shown, false, "native repeated Show remains hidden")
-            state.combat = false
-        end
-        T.ApplyCombatHide()
-        eq(state.hooks, 1)
-        eq(#state.frames, 1)
-        MurgleDB.tooltip.hideInCombat = false
-        T.ApplyCombatHide()
-        state.combat = true
-        tip:Show()
-        eq(tip.shown, true)
-    end)
-end)
-
-test("world tooltip hiding skips absent enum values unknown types and protected tooltips", function()
-    withTooltip(function(T, tip, state)
-        MurgleDB.tooltip.hideInCombat = true
-        state.combat = true
-        T.ApplyCombatHide()
-        tip.kind = nil
-        tip:Show()
-        eq(tip.shown, true, "nil must not match an absent enum")
-        Enum.TooltipDataType.Object = 4
-        tip.kind, tip.protected = 4, true
-        tip:Show()
-        eq(tip.shown, true)
-        tip.protected = false
-        tip:Show()
-        eq(tip.shown, false)
-        tip.kind = 99
-        tip:Show()
-        eq(tip.shown, true)
-    end)
-end)
-
-test("missing tooltip API fails independently without hooks or events", function()
-    withTooltip(function(T, tip, state)
-        tip.IsTooltipType = nil
-        MurgleDB.tooltip.hideInCombat = true
-        T.ApplyCombatHide()
-        eq(#state.frames, 0)
-        eq(state.hooks, 0)
-        MurgleDB.tooltip.cursorAnchor = true
-        T.ApplyCursorAnchor()
-        GameTooltip_SetDefaultAnchor(tip, UIParent)
-        eq(tip.anchor, "ANCHOR_CURSOR_RIGHT")
-    end)
-end)
-
-local UI = dofile("tests/ui_helpers.lua")

@@ -33,7 +33,6 @@ local tests = {
     "tests/test_spell_ranks.lua",
     "tests/test_reward_values.lua",
     "tests/test_interface.lua",
-    "tests/test_bags.lua",
     "tests/test_spell_queue.lua",
     "tests/test_experience.lua",
     "tests/test_minimap.lua",

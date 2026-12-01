@@ -6,7 +6,6 @@ Murgle.DEFAULTS = {
         hideMicroMenu = false,
         hideBagBar = false,
         hideXPBar = false,
-        moveBags = false,
         buffTriangleMouseover = false,
         objectiveTrackerHeaders = false,
         objectiveTrackerVisibility = "always",
@@ -17,14 +16,16 @@ Murgle.DEFAULTS = {
         instantQuestText = false,
         disableTutorials = false,
         maxNameplateDistance = false,
-        lowWeatherDensity = false,
-        gfxGroundClutter = false,
-        gfxDrawDistance = false,
-        gfxSmallObjects = false,
-        gfxSharpen = false,
-        gfxWaterWeather = false,
-        gfxShadowsLighting = false,
-        gfxParticlesPhysics = false,
+    },
+    graphics = {
+        groundClutter = 0,
+        drawDistance = 0,
+        smallObjects = 0,
+        waterReflections = 0,
+        weatherDensity = 0,
+        shadowsLighting = 0,
+        particlesPhysics = 0,
+        sharpen = false,
         disableFfxGlow = false,
         fastWorldPreload = false,
         lowFrameLatency = false,
@@ -122,6 +123,8 @@ function Murgle.ApplyDefaults(db)
         end
         db.interface.hideStatusBar1 = nil
         db.interface.hideXP = nil
+        db.interface.moveBags = nil
+        db.interface.bagPosition = nil
         db.interface.holdActionPages = nil
         db.interface.holdShiftPage = nil
         db.interface.holdCtrlPage = nil
@@ -135,6 +138,51 @@ function Murgle.ApplyDefaults(db)
         db.interface.trackerFontSize = nil
         if db.interface.objectiveTrackerVisibility == "combat" then
             db.interface.objectiveTrackerVisibility = "always"
+        end
+        if db.graphics then
+            if db.interface.lowWeatherDensity == true and db.graphics.weatherDensity == 0 then
+                db.graphics.weatherDensity = 1
+            end
+            for oldKey, target in pairs({
+                gfxGroundClutter = { "groundClutter", 3 },
+                gfxDrawDistance = { "drawDistance", 3 },
+                gfxSmallObjects = { "smallObjects", 3 },
+                gfxSharpen = { "sharpen", true },
+                gfxShadowsLighting = { "shadowsLighting", 3 },
+                gfxParticlesPhysics = { "particlesPhysics", 3 },
+                disableFfxGlow = { "disableFfxGlow", true },
+                fastWorldPreload = { "fastWorldPreload", true },
+                lowFrameLatency = { "lowFrameLatency", true },
+            }) do
+                if
+                    db.interface[oldKey] == true and (db.graphics[target[1]] == false or db.graphics[target[1]] == 0)
+                then
+                    db.graphics[target[1]] = target[2]
+                end
+            end
+            if db.interface.gfxWaterWeather == true then
+                if db.graphics.waterReflections == 0 then
+                    db.graphics.waterReflections = 3
+                end
+                if db.graphics.weatherDensity == 0 then
+                    db.graphics.weatherDensity = 3
+                end
+            end
+        end
+        for _, oldKey in ipairs({
+            "lowWeatherDensity",
+            "gfxGroundClutter",
+            "gfxDrawDistance",
+            "gfxSmallObjects",
+            "gfxSharpen",
+            "gfxWaterWeather",
+            "gfxShadowsLighting",
+            "gfxParticlesPhysics",
+            "disableFfxGlow",
+            "fastWorldPreload",
+            "lowFrameLatency",
+        }) do
+            db.interface[oldKey] = nil
         end
     end
     if db.minimap then

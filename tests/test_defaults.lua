@@ -66,3 +66,19 @@ test("retired hidden errors migrate to all and reporter has no default", functio
     eq(M.DEFAULTS.interface.hideZoneBug, nil)
     eq(db.interface.hideZoneBug, true, "unknown legacy value is harmlessly retained")
 end)
+
+test("legacy interface graphics keys migrate cleanly into graphics category", function()
+    local db = M.ApplyDefaults({
+        interface = {
+            lowWeatherDensity = true,
+            gfxDrawDistance = true,
+            gfxSharpen = true,
+        },
+    })
+    eq(db.graphics.weatherDensity, 1)
+    eq(db.graphics.drawDistance, 3)
+    eq(db.graphics.sharpen, true)
+    eq(db.interface.lowWeatherDensity, nil)
+    eq(db.interface.gfxDrawDistance, nil)
+    eq(db.interface.gfxSharpen, nil)
+end)

@@ -3,14 +3,15 @@ local H = dofile("tests/helpers.lua")
 
 test("native Settings registers seven sections once without constructing controls", function()
     UI.withAddon(function(M, s)
-        eq(#s.categories, 6)
-        eq(s.categories[1].name, "Murgle")
+        eq(#s.categories, 7)
+        eq(s.categories[1].name, "Murgle (General)")
         local names = {
             "Combat & Frames",
             "Map & Quests",
             "Items & Services",
             "Chat & Tooltips",
             "Errors & Sound",
+            "Graphics",
         }
         for i, name in ipairs(names) do
             eq(s.categories[i + 1].name, name)
@@ -22,7 +23,7 @@ test("native Settings registers seven sections once without constructing control
         M.Settings.Initialize()
         SlashCmdList.MURGLE("")
         eq(s.openCategory, s.categories[1]:GetID())
-        eq(#s.categories, 6)
+        eq(#s.categories, 7)
         eq(#s.frames, count)
         eq(#UISpecialFrames, 0)
     end)
@@ -135,10 +136,10 @@ test("late native Settings availability registers once and unregisters load list
         end
         assert(listener)
         listener.scripts.OnEvent(listener, "ADDON_LOADED", "Blizzard_Settings")
-        eq(#s.categories, 6)
+        eq(#s.categories, 7)
         eq(next(listener.events), nil)
         M.Settings.Initialize()
-        eq(#s.categories, 6)
+        eq(#s.categories, 7)
     end, function()
         saved = Settings
         Settings = false
@@ -248,5 +249,75 @@ test("loot sparkles control in Map & Quests stays synchronized with DB", functio
         eq(MurgleDB.quests.sparkles, false)
         eq(questsSetting:GetValue(), false)
         eq(applied, 2)
+    end)
+end)
+
+test("graphics sliders and toggles restore CVar defaults and show inline reload hint", function()
+    local cvars = {
+        groundEffectDensity = "16",
+        ResampleAlwaysSharpen = "0",
+        ffxGlow = "1",
+    }
+    local defaults = {
+        groundEffectDensity = "16",
+        ResampleAlwaysSharpen = "0",
+        ffxGlow = "1",
+    }
+    H.withGlobals({
+        GetCVar = function(name)
+            return cvars[name]
+        end,
+        SetCVar = function(name, value)
+            cvars[name] = tostring(value)
+            return true
+        end,
+        GetCVarDefault = function(name)
+            return defaults[name]
+        end,
+    }, function()
+        UI.withAddon(function(M, s)
+            local clutterCtrl = s:control("graphics", "groundClutter")
+            local fmt = clutterCtrl.options.formatters[MinimalSliderWithSteppersMixin.Label.Right]
+            eq(fmt(0), "Default")
+            eq(fmt(1), "Low")
+            eq(fmt(2), "Medium")
+            eq(fmt(3), "High")
+
+            s:setting("graphics", "groundClutter"):SetValue(2)
+            eq(cvars.groundEffectDensity, "128")
+            s:setting("graphics", "groundClutter"):SetValue(3)
+            eq(cvars.groundEffectDensity, "256")
+            -- Returning to Default (0) restores native CVar default
+            s:setting("graphics", "groundClutter"):SetValue(0)
+            eq(cvars.groundEffectDensity, "16")
+
+            -- Untoggling a graphics toggle restores native CVar default
+            s:setting("graphics", "sharpen"):SetValue(true)
+            eq(cvars.ResampleAlwaysSharpen, "1")
+            s:setting("graphics", "sharpen"):SetValue(false)
+            eq(cvars.ResampleAlwaysSharpen, "0")
+
+            -- Reload hint appears in Graphics section without any popup
+            eq(#s.popups, 0)
+            local foundHint = false
+            for _, c in ipairs(s.controls) do
+                if type(c.name) == "string" and c.name:find(M.L.RELOAD_HINT, 1, true) then
+                    foundHint = true
+                end
+            end
+            assert(foundHint, "reload hint must appear inline in Graphics settings")
+
+            -- Reset button sets all graphics options back to default
+            s:setting("graphics", "disableFfxGlow"):SetValue(true)
+            eq(cvars.ffxGlow, "0")
+            for _, c in ipairs(s.controls) do
+                if c.buttonText == M.L.GFX_RESET_BUTTON then
+                    c.buttonClick()
+                end
+            end
+            eq(MurgleDB.graphics.disableFfxGlow, false)
+            eq(cvars.ffxGlow, "1")
+            eq(#s.popups, 0)
+        end)
     end)
 end)

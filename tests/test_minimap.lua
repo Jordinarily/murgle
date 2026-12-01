@@ -67,7 +67,7 @@ test("saved minimap choices apply at startup and reset restores each original vi
         eq(MinimapCluster.Tracking.Button.shown, true)
         eq(Minimap.ZoomIn.shown, true)
         eq(Minimap.ZoomOut.shown, false)
-        eq(#state.frames, 1)
+        eq(#state.frames, 2)
         eq(next(state.frames[1].events), nil)
     end, function(M)
         fixtures()
@@ -559,4 +559,57 @@ test("retired quest circle preference is inert and square still restores its rin
         eq(calls.SetTaskBlobRingAlpha, 1)
         eq(calls.SetArchBlobRingAlpha, 1)
     end, maskFixture)
+end)
+
+test("cleanSquare re-anchors TimeManagerClockButton across reload and native SetPoint", function()
+    UI.withAddon(function(M, state)
+        eq(TimeManagerClockButton.point[1], "TOP")
+        eq(TimeManagerClockButton.point[2], Minimap)
+        -- Simulate native Blizzard layout resetting clock position at PLAYER_ENTERING_WORLD
+        TimeManagerClockButton:ClearAllPoints()
+        TimeManagerClockButton:SetPoint("TOPRIGHT", MinimapCluster, "TOPRIGHT", 0, 0)
+        eq(TimeManagerClockButton.point[1], "TOP")
+        eq(TimeManagerClockButton.point[2], Minimap)
+
+        -- Also verify PLAYER_ENTERING_WORLD retry re-anchors without clobbering restore anchor
+        local peFrame
+        for _, f in ipairs(state.frames) do
+            if f.events.PLAYER_ENTERING_WORLD then
+                peFrame = f
+            end
+        end
+        assert(peFrame, "clock retry frame should listen for PLAYER_ENTERING_WORLD")
+        peFrame.scripts.OnEvent(peFrame, "PLAYER_ENTERING_WORLD")
+        eq(peFrame.events.PLAYER_ENTERING_WORLD, nil)
+        eq(TimeManagerClockButton.point[1], "TOP")
+        eq(TimeManagerClockButton.point[2], Minimap)
+
+        -- Disabling cleanSquare restores original anchor
+        MurgleDB.minimap.cleanSquare = false
+        M.Minimap.ApplyCleanSquare()
+        eq(TimeManagerClockButton.point[1], "TOPRIGHT")
+        eq(TimeManagerClockButton.point[2], MinimapCluster)
+    end, function(M)
+        fixtures()
+        TimeManagerClockButton.ClearAllPoints = function(self)
+            self.point = nil
+        end
+        TimeManagerClockButton.SetPoint = function(self, ...)
+            self.point = { ... }
+        end
+        TimeManagerClockButton.GetNumPoints = function()
+            return 1
+        end
+        TimeManagerClockButton.GetPoint = function()
+            return "TOPRIGHT", MinimapCluster, "TOPRIGHT", 0, 0
+        end
+        hooksecurefunc = function(object, method, callback)
+            local original = object[method]
+            object[method] = function(self, ...)
+                original(self, ...)
+                callback(self, ...)
+            end
+        end
+        MurgleDB = M.ApplyDefaults({ minimap = { cleanSquare = true } })
+    end)
 end)

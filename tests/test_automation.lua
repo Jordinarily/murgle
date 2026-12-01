@@ -362,3 +362,45 @@ test("native quest controls enable actual actions and reset stops them", functio
         eq(state.accepted, 1)
     end, fixture)
 end)
+
+test("autoReleaseBG toggles PLAYER_DEAD listener dynamically and respects BG and Soulstone", function()
+    local inBG, soulstone, releases = false, false, 0
+    local H = dofile("tests/helpers.lua")
+    H.withGlobals({
+        UnitInBattleground = function()
+            return inBG
+        end,
+        HasSoulstone = function()
+            return soulstone
+        end,
+        RepopMe = function()
+            releases = releases + 1
+        end,
+    }, function()
+        UI.withAddon(function(_, state)
+            local setting = state:setting("automation", "autoReleaseBG")
+            setting:SetValue(true)
+            local bgFrame
+            for _, f in ipairs(state.frames) do
+                if f.events.PLAYER_DEAD then
+                    bgFrame = f
+                end
+            end
+            assert(bgFrame, "toggling autoReleaseBG on must register PLAYER_DEAD")
+            -- Outside BG: no release
+            bgFrame.scripts.OnEvent(bgFrame, "PLAYER_DEAD")
+            eq(releases, 0)
+            -- Inside BG with Soulstone: no release
+            inBG, soulstone = true, true
+            bgFrame.scripts.OnEvent(bgFrame, "PLAYER_DEAD")
+            eq(releases, 0)
+            -- Inside BG without Soulstone: releases
+            soulstone = false
+            bgFrame.scripts.OnEvent(bgFrame, "PLAYER_DEAD")
+            eq(releases, 1)
+            -- Disabling unregisters PLAYER_DEAD
+            setting:SetValue(false)
+            eq(bgFrame.events.PLAYER_DEAD, nil)
+        end)
+    end)
+end)

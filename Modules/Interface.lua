@@ -748,76 +748,214 @@ end
 Interface.ApplyStatusBar1 =
     makeDeferredVisibility("interface.statusBar1", "hideStatusBar1", statusBar1State, applyStatusBar1)
 
+local function readCVar(name)
+    if C_CVar and type(C_CVar.GetCVar) == "function" then
+        return C_CVar.GetCVar(name)
+    end
+    if type(GetCVar) == "function" then
+        return GetCVar(name)
+    end
+    return nil
+end
+
+local function defaultCVar(name)
+    if C_CVar and type(C_CVar.GetCVarDefault) == "function" then
+        return C_CVar.GetCVarDefault(name)
+    end
+    if type(GetCVarDefault) == "function" then
+        return GetCVarDefault(name)
+    end
+    return nil
+end
+
+local function writeCVar(name, value)
+    if C_CVar and type(C_CVar.SetCVar) == "function" then
+        return C_CVar.SetCVar(name, tostring(value))
+    end
+    if type(SetCVar) == "function" then
+        return SetCVar(name, tostring(value))
+    end
+    return false
+end
+
 local cvarToggles = {
     { key = "maxCameraZoom", cvar = "cameraDistanceMaxZoomFactor", value = "2.6" },
     { key = "instantQuestText", cvar = "instantQuestText", value = "1" },
     { key = "disableTutorials", cvar = "showTutorials", value = "0" },
     { key = "maxNameplateDistance", cvar = "nameplateMaxDistance", value = "41" },
-    { key = "lowWeatherDensity", cvar = "weatherDensity", value = "0" },
-    { key = "gfxGroundClutter", cvar = "groundEffectDensity", value = "256", gfx = true },
-    { key = "gfxDrawDistance", cvar = "farclip", value = "5000", gfx = true },
-    { key = "gfxDrawDistance", cvar = "graphicsViewDistance", value = "9", gfx = true },
-    { key = "gfxSmallObjects", cvar = "lodObjectCullSize", value = "8", gfx = true },
-    { key = "gfxSmallObjects", cvar = "lodObjectFadeScale", value = "200", gfx = true },
-    { key = "gfxSharpen", cvar = "ResampleAlwaysSharpen", value = "1", gfx = true },
-    { key = "gfxWaterWeather", cvar = "reflectionMode", value = "3", gfx = true },
-    { key = "gfxWaterWeather", cvar = "weatherDensity", value = "3", gfx = true },
-    { key = "gfxShadowsLighting", cvar = "shadowTextureSize", value = "4096", gfx = true },
-    { key = "gfxShadowsLighting", cvar = "shadowSoft", value = "1", gfx = true },
-    { key = "gfxShadowsLighting", cvar = "shadowNumCascades", value = "4", gfx = true },
-    { key = "gfxShadowsLighting", cvar = "secondaryLighting", value = "2", gfx = true },
-    { key = "gfxParticlesPhysics", cvar = "particleDensity", value = "100", gfx = true },
-    { key = "gfxParticlesPhysics", cvar = "particleDetail", value = "3", gfx = true },
-    { key = "gfxParticlesPhysics", cvar = "graphicsParticleDensity", value = "5", gfx = true },
-    { key = "gfxParticlesPhysics", cvar = "physicsLevel", value = "2", gfx = true },
-    { key = "disableFfxGlow", cvar = "ffxGlow", value = "0" },
-    { key = "fastWorldPreload", cvar = "worldPreloadNonCritical", value = "0" },
-    { key = "lowFrameLatency", cvar = "gxMaxFrameLatency", value = "1" },
 }
 local cvarPrior = {}
 
+local graphicsSpecs = {
+    {
+        key = "groundClutter",
+        levels = {
+            [1] = { groundEffectDensity = "16" },
+            [2] = { groundEffectDensity = "128" },
+            [3] = { groundEffectDensity = "256" },
+        },
+        cvars = { "groundEffectDensity" },
+    },
+    {
+        key = "drawDistance",
+        levels = {
+            [1] = { farclip = "1500", graphicsViewDistance = "3" },
+            [2] = { farclip = "3000", graphicsViewDistance = "6" },
+            [3] = { farclip = "5000", graphicsViewDistance = "9" },
+        },
+        cvars = { "farclip", "graphicsViewDistance" },
+    },
+    {
+        key = "smallObjects",
+        levels = {
+            [1] = { lodObjectCullSize = "25", lodObjectFadeScale = "80" },
+            [2] = { lodObjectCullSize = "15", lodObjectFadeScale = "140" },
+            [3] = { lodObjectCullSize = "8", lodObjectFadeScale = "200" },
+        },
+        cvars = { "lodObjectCullSize", "lodObjectFadeScale" },
+    },
+    {
+        key = "waterReflections",
+        levels = {
+            [1] = { reflectionMode = "1" },
+            [2] = { reflectionMode = "2" },
+            [3] = { reflectionMode = "3" },
+        },
+        cvars = { "reflectionMode" },
+    },
+    {
+        key = "weatherDensity",
+        levels = {
+            [1] = { weatherDensity = "0" },
+            [2] = { weatherDensity = "1" },
+            [3] = { weatherDensity = "3" },
+        },
+        cvars = { "weatherDensity" },
+    },
+    {
+        key = "shadowsLighting",
+        levels = {
+            [1] = { shadowTextureSize = "1024", shadowSoft = "0", shadowNumCascades = "1", secondaryLighting = "0" },
+            [2] = { shadowTextureSize = "2048", shadowSoft = "1", shadowNumCascades = "2", secondaryLighting = "1" },
+            [3] = { shadowTextureSize = "4096", shadowSoft = "1", shadowNumCascades = "4", secondaryLighting = "2" },
+        },
+        cvars = { "shadowTextureSize", "shadowSoft", "shadowNumCascades", "secondaryLighting" },
+    },
+    {
+        key = "particlesPhysics",
+        levels = {
+            [1] = { particleDensity = "25", particleDetail = "1", graphicsParticleDensity = "1", physicsLevel = "0" },
+            [2] = { particleDensity = "60", particleDetail = "2", graphicsParticleDensity = "3", physicsLevel = "1" },
+            [3] = { particleDensity = "100", particleDetail = "3", graphicsParticleDensity = "5", physicsLevel = "2" },
+        },
+        cvars = { "particleDensity", "particleDetail", "graphicsParticleDensity", "physicsLevel" },
+    },
+    {
+        key = "sharpen",
+        levels = { [1] = { ResampleAlwaysSharpen = "1" } },
+        cvars = { "ResampleAlwaysSharpen" },
+    },
+    {
+        key = "disableFfxGlow",
+        levels = { [1] = { ffxGlow = "0" } },
+        cvars = { "ffxGlow" },
+    },
+    {
+        key = "fastWorldPreload",
+        levels = { [1] = { worldPreloadNonCritical = "0" } },
+        cvars = { "worldPreloadNonCritical" },
+    },
+    {
+        key = "lowFrameLatency",
+        levels = { [1] = { gxMaxFrameLatency = "1" } },
+        cvars = { "gxMaxFrameLatency" },
+    },
+}
+
+local function restoreCVarDefault(name)
+    local value = defaultCVar(name)
+    if value == nil then
+        value = cvarPrior[name]
+    end
+    if value ~= nil then
+        writeCVar(name, value)
+    end
+    cvarPrior[name] = nil
+end
+
+function Interface.GetCameraZoomSpeed()
+    local value = tonumber(readCVar("cameraZoomSpeed"))
+    if not value or value ~= value or value == math.huge or value == -math.huge then
+        return nil
+    end
+    return math.floor(math.max(1, math.min(50, value)) + 0.5)
+end
+
 function Interface.SetCameraZoomSpeed(value)
     local speed = tonumber(value)
-    if not speed then
+    if not speed or speed ~= speed or speed == math.huge or speed == -math.huge then
         return
     end
     speed = math.floor(math.max(1, math.min(50, speed)) + 0.5)
     MurgleDB.interface.cameraZoomSpeed = speed
-    if type(SetCVar) == "function" then
-        SetCVar("cameraZoomSpeed", tostring(speed))
+    writeCVar("cameraZoomSpeed", speed)
+end
+
+function Interface.ApplyGraphics(explicitKey)
+    if not MurgleDB or type(MurgleDB.graphics) ~= "table" then
+        return
+    end
+    for _, spec in ipairs(graphicsSpecs) do
+        local raw = MurgleDB.graphics[spec.key]
+        local level = raw == true and 1 or (type(raw) == "number" and math.floor(raw + 0.5) or 0)
+        local map = level > 0 and spec.levels[level] or nil
+        if map then
+            for cvar, target in pairs(map) do
+                if cvarPrior[cvar] == nil then
+                    cvarPrior[cvar] = readCVar(cvar)
+                end
+                if readCVar(cvar) ~= target then
+                    writeCVar(cvar, target)
+                end
+            end
+        elseif explicitKey == spec.key then
+            for _, cvar in ipairs(spec.cvars) do
+                restoreCVarDefault(cvar)
+            end
+        elseif explicitKey == nil then
+            for _, cvar in ipairs(spec.cvars) do
+                if cvarPrior[cvar] ~= nil then
+                    restoreCVarDefault(cvar)
+                end
+            end
+        end
     end
 end
 
 function Interface.ResetGraphicsCVars()
-    for _, entry in ipairs(cvarToggles) do
-        if entry.gfx then
-            MurgleDB.interface[entry.key] = false
-            if type(SetCVar) == "function" then
-                local def = type(GetCVarDefault) == "function" and GetCVarDefault(entry.cvar) or cvarPrior[entry.cvar]
-                if def ~= nil then
-                    SetCVar(entry.cvar, def)
-                end
-            end
-            cvarPrior[entry.cvar] = nil
+    if not MurgleDB or type(MurgleDB.graphics) ~= "table" then
+        return
+    end
+    for _, spec in ipairs(graphicsSpecs) do
+        MurgleDB.graphics[spec.key] = type(Murgle.DEFAULTS.graphics[spec.key]) == "number" and 0 or false
+        for _, cvar in ipairs(spec.cvars) do
+            restoreCVarDefault(cvar)
         end
     end
 end
 
 function Interface.ApplyCVars()
-    if type(GetCVar) ~= "function" or type(SetCVar) ~= "function" then
-        return
-    end
     for _, entry in ipairs(cvarToggles) do
         local enabled = MurgleDB.interface[entry.key] == true
         if enabled then
             if cvarPrior[entry.cvar] == nil then
-                cvarPrior[entry.cvar] = GetCVar(entry.cvar)
+                cvarPrior[entry.cvar] = readCVar(entry.cvar)
             end
-            if GetCVar(entry.cvar) ~= entry.value then
-                SetCVar(entry.cvar, entry.value)
+            if readCVar(entry.cvar) ~= entry.value then
+                writeCVar(entry.cvar, entry.value)
             end
         elseif cvarPrior[entry.cvar] ~= nil then
-            SetCVar(entry.cvar, cvarPrior[entry.cvar])
+            writeCVar(entry.cvar, cvarPrior[entry.cvar])
             cvarPrior[entry.cvar] = nil
         end
     end
@@ -834,12 +972,16 @@ function Interface.ApplyAll()
     Interface.ApplyXP()
     Interface.ApplyTrackerVisibility()
     Interface.ApplyCVars()
+    Interface.ApplyGraphics()
 end
 
 function Interface.Initialize()
     Interface.ApplyAll()
     if MurgleDB.interface.spellQueueWindow ~= nil then
         Interface.SetSpellQueueWindow(MurgleDB.interface.spellQueueWindow)
+    end
+    if MurgleDB.interface.cameraZoomSpeed ~= nil then
+        Interface.SetCameraZoomSpeed(MurgleDB.interface.cameraZoomSpeed)
     end
     -- Addon startup precedes some native UI initialization. Retry once at login;
     -- explicit setting changes may also retry. Never permanently latch absence.

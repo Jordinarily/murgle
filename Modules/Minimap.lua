@@ -339,6 +339,8 @@ function MinimapOptions.ApplySquare()
     Murgle.DeferUntilOutOfCombat("minimap.square", applySquare)
 end
 
+local clockAnchorHooked, settingClockAnchor
+
 local function applyClockAnchor()
     local clean = MurgleDB.minimap and MurgleDB.minimap.cleanSquare == true
     local clock = TimeManagerClockButton
@@ -355,19 +357,33 @@ local function applyClockAnchor()
     then
         return
     end
-    if clean and not clockAnchorRestore then
-        local points = {}
-        for index = 1, clock:GetNumPoints() do
-            points[index] = { clock:GetPoint(index) }
+    if clean then
+        if not clockAnchorRestore then
+            local points = {}
+            for index = 1, clock:GetNumPoints() do
+                points[index] = { clock:GetPoint(index) }
+            end
+            clockAnchorRestore = points
         end
-        clockAnchorRestore = points
+        if not clockAnchorHooked and type(hooksecurefunc) == "function" then
+            clockAnchorHooked = true
+            hooksecurefunc(clock, "SetPoint", function()
+                if not settingClockAnchor and MurgleDB.minimap and MurgleDB.minimap.cleanSquare == true then
+                    Murgle.DeferUntilOutOfCombat("minimap.clockAnchor", applyClockAnchor)
+                end
+            end)
+        end
+        settingClockAnchor = true
         clock:ClearAllPoints()
         clock:SetPoint("TOP", Minimap, "TOP", 0, -2)
-    elseif not clean and clockAnchorRestore then
+        settingClockAnchor = nil
+    elseif clockAnchorRestore then
+        settingClockAnchor = true
         clock:ClearAllPoints()
         for _, point in ipairs(clockAnchorRestore) do
             clock:SetPoint(unpack(point))
         end
+        settingClockAnchor = nil
         clockAnchorRestore = nil
     end
 end
@@ -410,6 +426,33 @@ function MinimapOptions.ApplyAll()
     MinimapOptions.ApplyTracking()
 end
 
+local clockRetryFrame
 function MinimapOptions.Initialize()
     MinimapOptions.ApplyAll()
+    if
+        MurgleDB.minimap
+        and MurgleDB.minimap.cleanSquare == true
+        and not clockRetryFrame
+        and type(CreateFrame) == "function"
+    then
+        clockRetryFrame = CreateFrame("Frame")
+        clockRetryFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+        if not TimeManagerClockButton then
+            clockRetryFrame:RegisterEvent("ADDON_LOADED")
+        end
+        clockRetryFrame:SetScript("OnEvent", function(self, event, addon)
+            if event == "ADDON_LOADED" and addon ~= "Blizzard_TimeManager" then
+                return
+            end
+            if event == "PLAYER_ENTERING_WORLD" then
+                self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+            end
+            if TimeManagerClockButton then
+                self:UnregisterEvent("ADDON_LOADED")
+            end
+            if MurgleDB.minimap and MurgleDB.minimap.cleanSquare == true then
+                Murgle.DeferUntilOutOfCombat("minimap.clockAnchor", applyClockAnchor)
+            end
+        end)
+    end
 end

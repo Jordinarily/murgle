@@ -14,8 +14,8 @@ It removes unnecessary clutter, automates repetitive interactions and exposes us
 
 Open **Settings → AddOns → Murgle**, or type `/murgle`.
 
-Options use Blizzard's standard controls baked directly into native settings across five focused categories:
-**Combat & Frames**, **Map & Quests**, **Items & Services**, **Chat & Tooltips**, and **Errors & Sound**.
+Options use Blizzard's standard controls baked directly into native settings across seven focused sections:
+**Murgle (General)**, **Combat & Frames**, **Map & Quests**, **Items & Services**, **Chat & Tooltips**, **Errors & Sound**, and **Graphics**.
 Saved choices are preserved. Blizzard's Defaults action resets settings in the selected category.
 
 ---
@@ -56,15 +56,16 @@ Remove the parts of the default UI you don't need while keeping Blizzard's under
 
 - Hide Micro Menu
 - Hide Bag Bar
-- Move the combined bag window by dragging its title and remember its position
-- Hide Status Bar 1
 - Hide XP bar
 - Hide Talking Head
 - Hide Boss Banner
 - Hide large zone text
+- Instant quest text, disable tutorials, max nameplate distance
+- Max camera zoom and adjustable camera zoom speed slider
 - Hide Objective Tracker headers
 - Control Objective Tracker visibility
 - Show the buff collapse arrow only on hover
+- Auto-release spirit in Battlegrounds (when no Soulstone is available)
 
 ---
 
@@ -127,7 +128,7 @@ Small native conveniences for inventory, merchants, and services.
 
 #### Chat Frame
 
-- **Clean chat frame:** Consolidates chat buttons (Menu, Channels, Quick Join) and voice buttons (Mute, Deafen) into a clean, minimal chat window.
+- **Clean chat frame:** Hides the chat menu, channel buttons, residual chat button frame, Quick Join button, and voice buttons into a clean, minimal chat window.
 - **Hide combat log:** Suppresses the Combat Log tab.
 - **Chat tabs:** Configure tab visibility behavior (Show, Fade, or Hide).
 
@@ -155,6 +156,16 @@ Handles WoW Forever's World Refresh warning prompts safely:
 
 - **Just hide:** Hides the automatic warning prompt without cancelling the scheduled transfer.
 - **Accept & hide:** Accepts the transfer and hides the prompt (not recommended for Hardcore characters).
+
+---
+
+### Graphics
+
+Console-backed visual and performance tuning without background polling:
+
+- **Default / Low / Medium / High sliders:** Grass & ground clutter, View & draw distance, Small object detail, Water reflections, Weather density, Shadows & lighting, and Particles & physics.
+- **Toggles:** Image sharpening (`ResampleAlwaysSharpen`), Disable screen glow (`ffxGlow`), Fast loading screens (`worldPreloadNonCritical`), and Low frame latency (`gxMaxFrameLatency`).
+- **Clean restoration:** Setting any slider to **Default**, untoggling an option, or clicking **Reset to default** restores native Blizzard CVar defaults and shows an inline reload notice.
 
 ---
 
@@ -228,20 +239,15 @@ Use Get Addons → Install from URL with:
 - Talking Head, boss-banner and large zone-text suppression, Fast Loot and World
   Refresh are enabled by default. World Refresh starts in Just hide mode;
   error filtering starts at Important only. Other feature toggles start off.
-- Enable all / Disable all affect boolean controls on the current page and
-  preserve modes and slider values. On Automation and Loot & Vendors, enabling
-  all also enables the page's quest or spending automation.
 - Reset Murgle resets all pages after confirmation and sets Spell Queue Window
   to 400 ms. Opening settings or first installation leaves the native queue value alone.
 - Auto repair requires enough funds for the full cost. Permitted guild funds can
   cover part of the cost, with personal gold covering the remainder.
-- Minimap rim hiding is available outside square mode. Disabling Square Minimap
-  restores the native round appearance and standard ring values.
+- Disabling Clean square minimap restores the native round appearance, ring values,
+  and original clock anchor.
 - Quest-object sparkles change native graphics preferences. Turn the option off
   before disabling Murgle to restore them. Graphics presets can override the effect;
   toggle it off and on to reapply.
-- Reputation watching handles recognised gains outside combat and keeps the last
-  watched faction when disabled.
 - Footstep and hoof muting includes nearby units. Piccolo muting also silences
   warlock Seduction. Unmute before disabling Murgle. Native file unmuting cannot
   preserve overlapping mutes from other addons.
