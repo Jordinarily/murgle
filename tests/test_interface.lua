@@ -146,37 +146,6 @@ test("disabled interface options do not queue work during combat", function()
     end)
 end)
 
-test("Status Bar 1 hides MainStatusTrackingBarContainer and re-hides on native show", function()
-    withInterface(function(M, _, _, pending, setCombat, bar1)
-        eq(bar1.shown, true)
-        MurgleDB.interface.hideStatusBar1 = true
-        M.Interface.ApplyStatusBar1()
-        eq(bar1.shown, false)
-        eq(bar1.hides, 1)
-
-        -- Repeated apply preserves original visibility
-        M.Interface.ApplyStatusBar1()
-        eq(bar1.shown, false)
-
-        -- Native re-show triggers OnShow hook which re-hides it
-        assert(bar1.scripts.OnShow, "needs OnShow hook")
-        bar1.shown = true
-        bar1.scripts.OnShow(bar1)
-        eq(bar1.shown, false)
-
-        -- Combat deferral
-        setCombat(true)
-        MurgleDB.interface.hideStatusBar1 = false
-        M.Interface.ApplyStatusBar1()
-        eq(bar1.shown, false, "change must defer in combat")
-        setCombat(false)
-        for _, fn in pairs(pending) do
-            fn()
-        end
-        eq(bar1.shown, true, "restores original shown state out of combat")
-    end)
-end)
-
 local UI = dofile("tests/ui_helpers.lua")
 local function trackerFixtures()
     ObjectiveTrackerFrame = H.newVisibilityFrame(true)

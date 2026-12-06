@@ -102,7 +102,7 @@ Murgle cleans up Blizzard's existing secure unit frames without replacing them:
 
 #### Quests & Interactables
 
-- **Loot & quest sparkles:** Re-enables Blizzard's classic sparkle effect on herbs, ore nodes, quest objects, corpses, and interactables instead of modern outline highlighting.
+- **Loot & quest sparkles:** Re-enables Blizzard's classic sparkle effect across herbs, mining nodes, quest objects, corpses, and interactables (`Outline = 3` with outline shading off, since WoW only renders classic sparkles when outlines are disabled).
 - **Objective tracker headers:** Toggle to hide or show tracker headers.
 - **Objective tracker visibility:** Always show, hide in combat, or only show out of combat.
 - **Show reward values:** Marks quest reward items with their vendor value to pick the most profitable reward.

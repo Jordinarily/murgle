@@ -97,9 +97,6 @@ function Murgle.ApplyAllSettings()
     if Murgle.Interactions then
         Murgle.Interactions.ApplyAll()
     end
-    if Murgle.SpellRanks then
-        Murgle.SpellRanks.ApplyAll()
-    end
     if Murgle.Rewards then
         Murgle.Rewards.ApplyAll()
     end
@@ -114,9 +111,6 @@ function Murgle.ApplyAllSettings()
     end
     if Murgle.Ammo then
         Murgle.Ammo.ApplyAll()
-    end
-    if Murgle.MarkedJunk then
-        Murgle.MarkedJunk.ApplyAll()
     end
     if Murgle.Sound then
         Murgle.Sound.ApplyAll()
@@ -212,9 +206,6 @@ function Murgle.Initialize()
     if Murgle.Interactions then
         Murgle.Interactions.Initialize()
     end
-    if Murgle.SpellRanks then
-        Murgle.SpellRanks.Initialize()
-    end
     if Murgle.Rewards then
         Murgle.Rewards.Initialize()
     end
@@ -229,9 +220,6 @@ function Murgle.Initialize()
     end
     if Murgle.Ammo then
         Murgle.Ammo.Initialize()
-    end
-    if Murgle.MarkedJunk then
-        Murgle.MarkedJunk.Initialize()
     end
     if Murgle.Sound then
         Murgle.Sound.Initialize()

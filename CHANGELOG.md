@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.5 — 2026-12-06
+
+- Fixed **Loot and quest sparkles** so classic sparkle particles actually render (`Outline = 3` + `outlineModeShowLootEffectWhenDisabled = 1` with outline shading disabled, since WoW only renders classic sparkles when outlines are off).
+- Gutted retired legacy modules and dead code paths (`Modules/SpellRanks.lua`, `Modules/MarkedJunk.lua`, retired `ApplyXP`/`ApplyStatusBar1` in `Modules/Interface.lua`, and retired loot confirmation hooks in `Modules/Interactions.lua`).
+
 ## 1.4.4 — 2026-12-06
 
 - Pruned 98 unused localization strings from `Locale.lua`.

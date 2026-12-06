@@ -50,7 +50,6 @@ Murgle.DEFAULTS = {
     },
     lootVendors = {
         ammoCount = false,
-        markedItems = {},
         bulkBuy = false,
         restockTargets = {},
         fastLoot = true,

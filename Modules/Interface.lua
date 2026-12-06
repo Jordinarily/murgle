@@ -1,64 +1,5 @@
 local _, Murgle = ...
 local Interface = {}
-local menuState, bagsState, xpBarState, trackerHeaderState, questHeaderState, zoneState, bossState, talkingState, trackerVisibility, clockState, calendarState, trackingState, zoomInState, zoomOutState, headerState, dayNightState, compartmentState, borderState, squareState, statusBar1State =
-    {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}
-
-local function initState(state)
-    state.pending = nil
-    state.unavailable = false
-    state.shown = nil
-    state.frame = nil
-end
-
--- Initialize all state tables
-initState(menuState)
-initState(bagsState)
-initState(xpBarState)
-initState(trackerHeaderState)
-initState(questHeaderState)
-initState(zoneState)
-initState(bossState)
-initState(talkingState)
-initState(trackerVisibility)
-initState(clockState)
-initState(calendarState)
-initState(trackingState)
-initState(zoomInState)
-initState(zoomOutState)
-initState(headerState)
-initState(dayNightState)
-initState(compartmentState)
-initState(borderState)
-initState(squareState)
-initState(statusBar1State)
-local function initState(state)
-    state.pending = nil
-    state.unavailable = false
-    state.shown = nil
-    state.frame = nil
-end
-
--- Initialize all state tables
-initState(menuState)
-initState(bagsState)
-initState(xpBarState)
-initState(trackerHeaderState)
-initState(questHeaderState)
-initState(zoneState)
-initState(bossState)
-initState(talkingState)
-initState(trackerVisibility)
-initState(clockState)
-initState(calendarState)
-initState(trackingState)
-initState(zoomInState)
-initState(zoomOutState)
-initState(headerState)
-initState(dayNightState)
-initState(compartmentState)
-initState(borderState)
-initState(squareState)
-initState(statusBar1State)
 Murgle.Interface = Interface
 
 local menuState, bagsState, xpBarState = {}, {}, {}
@@ -432,168 +373,6 @@ function Interface.ApplyTalkingHead()
     Murgle.DeferUntilOutOfCombat("interface.talkingHead", applyTalkingHead)
 end
 
-local xpHidden = false
-local xpStates
-
-local function xpAlpha(region, value, state)
-    state.changing = true
-    region:SetAlpha(value)
-    state.changing = nil
-end
-
-local function updateXPDividers(state, hidden)
-    local pool = state.container.HorizontalDividersPool
-    if hidden and pool and type(pool.EnumerateActive) == "function" then
-        for divider in pool:EnumerateActive() do
-            local texture = divider.BarDividerTexture
-            if texture and type(texture.GetAlpha) == "function" and type(texture.SetAlpha) == "function" then
-                if state.dividers[texture] == nil then
-                    state.dividers[texture] = texture:GetAlpha()
-                end
-                texture:SetAlpha(0)
-            end
-        end
-    else
-        for texture, alpha in pairs(state.dividers) do
-            texture:SetAlpha(alpha)
-            state.dividers[texture] = nil
-        end
-    end
-end
-
-local function updateXP(state)
-    local bar, container = state.bar, state.container
-    if bar:IsProtected() or container:IsProtected() or state.tick:IsProtected() then
-        return
-    end
-    local hidden = xpHidden
-    xpAlpha(bar, hidden and 0 or state.alpha, state)
-    xpAlpha(state.border, hidden and container.shownBarIndex == state.index and 0 or state.borderAlpha, state)
-    updateXPDividers(state, hidden and container.shownBarIndex == state.index)
-    -- Hidden XP must not retain an invisible tooltip target.
-    if hidden then
-        bar:EnableMouse(false)
-        state.tick:EnableMouse(false)
-        if GameTooltip and type(GameTooltip.GetOwner) == "function" and type(GameTooltip.Hide) == "function" then
-            local owner = GameTooltip:GetOwner()
-            if owner == bar or owner == state.tick then
-                GameTooltip:Hide()
-            end
-        end
-    else
-        bar:EnableMouse(state.mouse)
-        state.tick:EnableMouse(state.tickMouse)
-    end
-end
-
-local function updateAllXP()
-    for _, state in ipairs(xpStates) do
-        updateXP(state)
-    end
-end
-
-local function xpContainerUsable(container, index)
-    local bar = container and type(container.bars) == "table" and container.bars[index]
-    local border = container and container.BarFrameTexture
-    local tick = bar and bar.ExhaustionTick
-    return bar
-        and bar.isExpBar == true
-        and tick
-        and type(tick.IsProtected) == "function"
-        and not tick:IsProtected()
-        and type(tick.IsMouseEnabled) == "function"
-        and type(tick.EnableMouse) == "function"
-        and border
-        and type(container.IsProtected) == "function"
-        and not container:IsProtected()
-        and type(container.ApplyPendingBarToShow) == "function"
-        and type(bar.IsProtected) == "function"
-        and not bar:IsProtected()
-        and type(bar.GetAlpha) == "function"
-        and type(bar.SetAlpha) == "function"
-        and type(bar.IsMouseEnabled) == "function"
-        and type(bar.EnableMouse) == "function"
-        and type(border.GetAlpha) == "function"
-        and type(border.SetAlpha) == "function"
-end
-
-local function hookXP(container, index)
-    local bar = container.bars[index]
-    local state = {
-        container = container,
-        bar = bar,
-        index = index,
-        border = container.BarFrameTexture,
-        tick = bar.ExhaustionTick,
-        dividers = {},
-    }
-    hooksecurefunc(bar, "SetAlpha", function(_, value)
-        if not xpHidden or state.changing then
-            return
-        end
-        state.alpha = value
-        updateXP(state)
-    end)
-    hooksecurefunc(state.border, "SetAlpha", function(_, value)
-        if not xpHidden or state.changing then
-            return
-        end
-        state.borderAlpha = value
-        updateXP(state)
-    end)
-    hooksecurefunc(container, "ApplyPendingBarToShow", function()
-        if not xpHidden then
-            return
-        end
-        updateXP(state)
-    end)
-    if type(container.UpdateDividers) == "function" then
-        hooksecurefunc(container, "UpdateDividers", function()
-            if xpHidden then
-                updateXP(state)
-            end
-        end)
-    end
-    return state
-end
-
-function Interface.ApplyXP()
-    cancelUnusedStartupRetry()
-    local hidden = MurgleDB.interface.hideXP == true
-    if not hidden and not xpHidden then
-        return
-    end
-    if not xpStates then
-        local index = StatusTrackingBarInfo
-            and StatusTrackingBarInfo.BarsEnum
-            and StatusTrackingBarInfo.BarsEnum.Experience
-        if
-            type(index) ~= "number"
-            or type(hooksecurefunc) ~= "function"
-            or type(InCombatLockdown) ~= "function"
-            or not xpContainerUsable(MainStatusTrackingBarContainer, index)
-            or not xpContainerUsable(SecondaryStatusTrackingBarContainer, index)
-        then
-            return
-        end
-        -- Both containers own separate XP children; never hide the shared containers.
-        xpStates = {
-            hookXP(MainStatusTrackingBarContainer, index),
-            hookXP(SecondaryStatusTrackingBarContainer, index),
-        }
-    end
-    for _, state in ipairs(xpStates) do
-        if not xpHidden then
-            state.alpha = state.bar:GetAlpha()
-            state.borderAlpha = state.border:GetAlpha()
-            state.mouse = state.bar:IsMouseEnabled()
-            state.tickMouse = state.tick:IsMouseEnabled()
-        end
-    end
-    xpHidden = hidden
-    updateAllXP()
-end
-
 local trackerVisibility = { mode = "always" }
 local trackerEvents
 
@@ -729,24 +508,6 @@ function Interface.AutoDetectSpellQueueWindow()
     end
     Interface.SetSpellQueueWindow(latency + 150)
 end
-
-local function applyStatusBar1()
-    statusBar1State.pending = nil
-    local hide = MurgleDB.interface.hideStatusBar1 == true
-    local frame = statusBar1State.frame or MainStatusTrackingBarContainer
-    if hide and frame and not statusBar1State.hooked and type(frame.HookScript) == "function" then
-        statusBar1State.hooked = true
-        frame:HookScript("OnShow", function(self)
-            if MurgleDB.interface.hideStatusBar1 == true then
-                self:Hide()
-            end
-        end)
-    end
-    applyVisibility(MainStatusTrackingBarContainer, statusBar1State, hide)
-end
-
-Interface.ApplyStatusBar1 =
-    makeDeferredVisibility("interface.statusBar1", "hideStatusBar1", statusBar1State, applyStatusBar1)
 
 local function readCVar(name)
     if C_CVar and type(C_CVar.GetCVar) == "function" then
@@ -964,12 +725,11 @@ end
 function Interface.ApplyAll()
     Interface.ApplyMicroMenu()
     Interface.ApplyBagBar()
-    Interface.ApplyStatusBar1()
+    Interface.ApplyXPBar()
     Interface.ApplyTrackerHeaders()
     Interface.ApplyZoneText()
     Interface.ApplyBossBanner()
     Interface.ApplyTalkingHead()
-    Interface.ApplyXP()
     Interface.ApplyTrackerVisibility()
     Interface.ApplyCVars()
     Interface.ApplyGraphics()
@@ -985,10 +745,8 @@ function Interface.Initialize()
     end
     -- Addon startup precedes some native UI initialization. Retry once at login;
     -- explicit setting changes may also retry. Never permanently latch absence.
-    local needsXP = MurgleDB.interface.hideXP == true
     if
-        needsXP
-        or MurgleDB.interface.hideStatusBar1 == true
+        MurgleDB.interface.hideXPBar == true
         or MurgleDB.interface.hideMicroMenu
         or MurgleDB.interface.hideBagBar
         or MurgleDB.interface.objectiveTrackerHeaders == true
@@ -1001,8 +759,7 @@ function Interface.Initialize()
             Interface.ApplyTrackerHeaders()
             Interface.ApplyMicroMenu()
             Interface.ApplyBagBar()
-            Interface.ApplyStatusBar1()
-            Interface.ApplyXP()
+            Interface.ApplyXPBar()
         end)
     end
 end

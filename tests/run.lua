@@ -19,7 +19,6 @@ end
 
 local tests = {
     "tests/test_item_opening.lua",
-    "tests/test_marked_junk.lua",
     "tests/test_ammo.lua",
     "tests/test_manifest.lua",
     "tests/test_startup.lua",
@@ -30,11 +29,9 @@ local tests = {
     "tests/test_trainer.lua",
     "tests/test_commerce.lua",
     "tests/test_interactions.lua",
-    "tests/test_spell_ranks.lua",
     "tests/test_reward_values.lua",
     "tests/test_interface.lua",
     "tests/test_spell_queue.lua",
-    "tests/test_experience.lua",
     "tests/test_minimap.lua",
     "tests/test_frames.lua",
     "tests/test_buffs.lua",
