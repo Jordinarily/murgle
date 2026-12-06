@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.4 — 2026-12-06
+
+- Pruned 98 unused localization strings from `Locale.lua`.
+- Synced `CHANGELOG.md` and release packaging with `main`.
+
 ## 1.4.3 — 2026-12-01
 
 - Removed **Move bag window** (`Modules/Bags.lua`) to eliminate `UseContainerItem` / `ADDON_ACTION_BLOCKED` taint when right-clicking usable bag items.
