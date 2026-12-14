@@ -54,18 +54,18 @@ Continuous background processing and replacement systems are deliberately avoide
 
 Remove the parts of the default UI you don't need while keeping Blizzard's underlying interface intact.
 
-- Hide Micro Menu
-- Hide Bag Bar
+- Hide micro menu (persists across reloads, zone changes, cinematics, and UI updates)
+- Hide bag bar (persists across reloads, zone changes, cinematics, and UI updates)
 - Hide XP bar
-- Hide Talking Head
-- Hide Boss Banner
+- Hide talking head
+- Hide boss banner
 - Hide large zone text
 - Instant quest text, disable tutorials, max nameplate distance
 - Max camera zoom and adjustable camera zoom speed slider
-- Hide Objective Tracker headers
-- Control Objective Tracker visibility
+- Hide objective tracker headers
+- Control objective tracker visibility
 - Show the buff collapse arrow only on hover
-- Auto-release spirit in Battlegrounds (when no Soulstone is available)
+- Auto-release in battlegrounds (when no Soulstone is available)
 
 ---
 
@@ -83,12 +83,15 @@ Adjust WoW's native Spell Queue Window directly from Murgle.
 - Built-in help explaining how to tune the value
 - No continuous latency monitoring
 
-#### Blizzard Unit Frames
+#### Blizzard Unit Frames & Action Bars
 
-Murgle cleans up Blizzard's existing secure unit frames without replacing them:
+Murgle cleans up Blizzard's existing secure unit frames and action bars without replacing them:
 
 - **Hide player name:** Suppresses the player name text above the player frame.
 - **Hide player frame:** Cleanly hides the player frame (with combat deferral).
+- **Hide portrait damage:** Suppresses floating damage and healing numbers on player and pet portraits.
+- **Hide player rest & combat icons:** Hides resting and combat corner icons and glows on the player frame.
+- **Hide macro names & hotkey text:** One-time static cleanup across Blizzard action bar buttons on login and toggle.
 
 ---
 
@@ -106,6 +109,7 @@ Murgle cleans up Blizzard's existing secure unit frames without replacing them:
 - **Objective tracker headers:** Toggle to hide or show tracker headers.
 - **Objective tracker visibility:** Always show, hide in combat, or only show out of combat.
 - **Show reward values:** Marks quest reward items with their vendor value to pick the most profitable reward.
+- **Auto-select single gossip:** Automatically selects the sole gossip option when an NPC or object has zero active or available quests (enabled by default; Shift/combat bypass).
 - **Auto-accept & auto-turn-in:** Conservative quest automation for routine quests without reward choices or costs; bypassed in combat or when holding Shift.
 
 ---
@@ -164,7 +168,7 @@ Handles WoW Forever's World Refresh warning prompts safely:
 Console-backed visual and performance tuning without background polling:
 
 - **Default / Low / Medium / High sliders:** Grass & ground clutter, View & draw distance, Small object detail, Water reflections, Weather density, Shadows & lighting, and Particles & physics.
-- **Toggles:** Image sharpening (`ResampleAlwaysSharpen`), Disable screen glow (`ffxGlow`), Fast loading screens (`worldPreloadNonCritical`), and Low frame latency (`gxMaxFrameLatency`).
+- **Toggles:** Image sharpening (`ResampleAlwaysSharpen`), Disable screen glow (`ffxGlow`), Fast loading screens (`worldPreloadNonCritical`), Low frame latency (`gxMaxFrameLatency`), Hide floating combat damage/healing, Raid ground & spell clarity, and Raid dispellable debuffs only.
 - **Clean restoration:** Setting any slider to **Default**, untoggling an option, or clicking **Reset to default** restores native Blizzard CVar defaults and shows an inline reload notice.
 
 ---

@@ -321,3 +321,88 @@ test("graphics sliders and toggles restore CVar defaults and show inline reload 
         end)
     end)
 end)
+
+test("FCT and raid CVars apply and restore defaults cleanly", function()
+    local cvars = {
+        floatingCombatTextCombatDamage = "1",
+        floatingCombatTextCombatHealing = "1",
+        RAIDsettingsEnabled = "0",
+        raidGraphicsGroundClutter = "5",
+        raidGraphicsProjectedTextures = "0",
+        raidGraphicsSpellDensity = "3",
+        spellClutter = "0",
+        raidFramesDisplayDebuffs = "0",
+        raidFramesDisplayOnlyDispellableDebuffs = "0",
+    }
+    local defaults = {}
+    for k, v in pairs(cvars) do
+        defaults[k] = v
+    end
+    H.withGlobals({
+        GetCVar = function(name)
+            return cvars[name]
+        end,
+        SetCVar = function(name, value)
+            cvars[name] = tostring(value)
+            return true
+        end,
+        GetCVarDefault = function(name)
+            return defaults[name]
+        end,
+    }, function()
+        UI.withAddon(function(_, s)
+            s:setting("graphics", "hideCombatDamage"):SetValue(true)
+            s:setting("graphics", "hideCombatHealing"):SetValue(true)
+            eq(cvars.floatingCombatTextCombatDamage, "0")
+            eq(cvars.floatingCombatTextCombatHealing, "0")
+
+            s:setting("graphics", "raidClarity"):SetValue(true)
+            eq(cvars.RAIDsettingsEnabled, "1")
+            eq(cvars.raidGraphicsGroundClutter, "1")
+            eq(cvars.raidGraphicsProjectedTextures, "1")
+            eq(cvars.raidGraphicsSpellDensity, "1")
+            eq(cvars.spellClutter, "100")
+
+            s:setting("graphics", "raidDispellableDebuffs"):SetValue(true)
+            eq(cvars.raidFramesDisplayDebuffs, "1")
+            eq(cvars.raidFramesDisplayOnlyDispellableDebuffs, "1")
+
+            -- Untoggling restores native defaults
+            s:setting("graphics", "hideCombatDamage"):SetValue(false)
+            s:setting("graphics", "raidClarity"):SetValue(false)
+            s:setting("graphics", "raidDispellableDebuffs"):SetValue(false)
+            eq(cvars.floatingCombatTextCombatDamage, "1")
+            eq(cvars.raidGraphicsGroundClutter, "5")
+            eq(cvars.raidFramesDisplayOnlyDispellableDebuffs, "0")
+        end)
+    end)
+end)
+
+test("deduplicated child controls indent, disable when parent unchecked, and no redundant Graphics header", function()
+    UI.withAddon(function(M, s)
+        local actionCtrl = s:control("automation", "worldRefreshMode")
+        eq(actionCtrl.setting.name, "Action")
+        assert(actionCtrl.parent and actionCtrl.parent.setting == s:setting("automation", "autoWorldRefresh"))
+        eq(actionCtrl:IsEnabled(), true)
+        s:setting("automation", "autoWorldRefresh"):SetValue(false)
+        eq(actionCtrl:IsEnabled(), false)
+
+        local anchorCtrl = s:control("tooltip", "anchor")
+        eq(anchorCtrl.setting.name, "Anchor position")
+        assert(anchorCtrl.parent and anchorCtrl.parent.setting == s:setting("tooltip", "cursorAnchor"))
+        eq(anchorCtrl:IsEnabled(), false)
+        s:setting("tooltip", "cursorAnchor"):SetValue(true)
+        eq(anchorCtrl:IsEnabled(), true)
+
+        local queueCtrl = s:control("interface", "spellQueueWindow")
+        eq(queueCtrl.setting.name, "Queue window")
+        local errorCtrl = s:control("errors", "mode")
+        eq(errorCtrl.setting.name, "Filter level")
+
+        for _, c in ipairs(s.controls) do
+            if not c.setting and not c.buttonText then
+                assert(c.name ~= M.L.CATEGORY_GRAPHICS, "redundant Graphics sub-header must be removed")
+            end
+        end
+    end)
+end)

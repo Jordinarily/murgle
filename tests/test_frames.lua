@@ -219,3 +219,103 @@ test("hide player frame is independent reversible and combat deferred", function
         eq(p.mouse, true)
     end)
 end)
+
+test("portrait damage and player badges hide via zero-anchor alpha and Show hooks", function()
+    local hit, petHit = region(), region()
+    local rest, restGlow, atk, atkGlow = region(), region(), region(), region()
+    local hooked = {}
+    H.withGlobals({
+        PlayerHitIndicator = hit,
+        PetHitIndicator = petHit,
+        PlayerRestIcon = rest,
+        PlayerRestGlow = restGlow,
+        PlayerAttackIcon = atk,
+        PlayerAttackGlow = atkGlow,
+        hooksecurefunc = function(obj, method, fn)
+            hooked[obj] = (hooked[obj] or 0) + 1
+            local orig = obj[method]
+            obj[method] = function(self, ...)
+                orig(self, ...)
+                fn(self, ...)
+            end
+        end,
+    }, function()
+        withFrames(function(F)
+            MurgleDB.frames.hidePortraitDamage = true
+            MurgleDB.frames.hidePlayerBadges = true
+            F.ApplyAll()
+            eq(hit.alpha, 0)
+            eq(petHit.alpha, 0)
+            eq(rest.alpha, 0)
+            eq(restGlow.alpha, 0)
+            eq(atk.alpha, 0)
+            eq(atkGlow.alpha, 0)
+
+            -- Re-showing via Blizzard Show() keeps alpha at 0 while enabled
+            hit.alpha = 1
+            hit:Show()
+            eq(hit.alpha, 0)
+
+            rest.alpha = 1
+            rest:Show()
+            eq(rest.alpha, 0)
+
+            -- Disabling restores prior alpha and leaves Show() inert
+            MurgleDB.frames.hidePortraitDamage = false
+            MurgleDB.frames.hidePlayerBadges = false
+            F.ApplyAll()
+            eq(hit.alpha, 1)
+            eq(rest.alpha, 1)
+        end)
+    end)
+end)
+
+test("action bar macro names and hotkeys hide across bars on login and toggle", function()
+    local ab1Name, ab1Key = region(), region()
+    local mb12Name, mb12Key = region(), region()
+    local frames = {}
+    H.withGlobals({
+        MurgleDB = { frames = { hideMacroNames = true, hideHotkeyText = false } },
+        ActionButton1 = { Name = ab1Name, HotKey = ab1Key },
+        MultiBarLeftButton12Name = mb12Name,
+        MultiBarLeftButton12HotKey = mb12Key,
+        InCombatLockdown = function()
+            return false
+        end,
+        CreateFrame = function()
+            local f = H.newEventFrame()
+            frames[#frames + 1] = f
+            return f
+        end,
+    }, function()
+        local M = {}
+        H.loadAddonFile("Modules/Frames.lua", M)
+        M.Frames.Initialize()
+        eq(ab1Name.alpha, 0)
+        eq(mb12Name.alpha, 0)
+        eq(ab1Key.alpha, 1)
+        eq(mb12Key.alpha, 1)
+
+        -- One-shot PLAYER_LOGIN frame re-applies and unregisters
+        local login = frames[1]
+        assert(login and login.events.PLAYER_LOGIN)
+        ab1Name.alpha = 1
+        login.scripts.OnEvent(login, "PLAYER_LOGIN")
+        eq(ab1Name.alpha, 0)
+        eq(login.events.PLAYER_LOGIN, nil)
+
+        -- Toggling hotkey text hides and restores cleanly
+        MurgleDB.frames.hideHotkeyText = true
+        M.Frames.ApplyActionBarText()
+        eq(ab1Key.alpha, 0)
+        eq(mb12Key.alpha, 0)
+
+        MurgleDB.frames.hideMacroNames = false
+        MurgleDB.frames.hideHotkeyText = false
+        M.Frames.ApplyActionBarText()
+        eq(ab1Name.alpha, 1)
+        eq(mb12Name.alpha, 1)
+        eq(ab1Key.alpha, 1)
+        eq(mb12Key.alpha, 1)
+    end)
+end)

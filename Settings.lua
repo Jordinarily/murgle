@@ -20,9 +20,8 @@ local function condition(initializer, predicate)
     local parent = parents[predicate]
     if parent and initializers[parent] then
         initializer:SetParentInitializer(initializers[parent], predicate)
-    else
-        initializer:AddModifyPredicate(predicate)
     end
+    initializer:AddModifyPredicate(predicate)
 end
 local required = {
     "RegisterVerticalLayoutCategory",
@@ -76,10 +75,12 @@ local function action(layout, name, text, fn, help, predicate)
     return initializer
 end
 local function help(group, key)
-    if key == "AUTO_WORLD_REFRESH" then
+    if key == "AUTO_WORLD_REFRESH" or key == "WORLD_REFRESH_ACTION" then
         return L.WORLD_REFRESH_SCOPE_NOTE .. "\n" .. L.WORLD_REFRESH_HARDCORE_NOTE
     elseif key == "CHAT_TABS" then
         return L.CHAT_TABS_MOUSEOVER_NOTE .. "\n" .. L.CHAT_TABS_HIDE_NOTE
+    elseif key == "ERROR_FILTER_LEVEL" then
+        return L.ERROR_SCOPE_NOTE
     elseif group == "sound" then
         return L.SOUND_HELP
     end
@@ -95,6 +96,17 @@ local function toggle(category, group, key, labelKey, callback, predicate)
         end
         MurgleDB[group][key] = value
         callback()
+        if native and native.NotifyUpdate then
+            local childVars = {
+                automation_autoWorldRefresh = "Murgle_automation_worldRefreshMode",
+                tooltip_cursorAnchor = "Murgle_tooltip_anchor",
+                lootVendors_autoRepair = "Murgle_lootVendors_guildRepair",
+            }
+            local child = childVars[group .. "_" .. key]
+            if child then
+                native.NotifyUpdate(child)
+            end
+        end
     end)
     local initializer = native.CreateCheckbox(category, setting, help(group, labelKey))
     condition(initializer, predicate)
@@ -176,7 +188,7 @@ local function buildGeneral(category, layout)
     native.CreateSlider(category, zoom, zoomOptions, L.CAMERA_ZOOM_SPEED_HELP):AddModifyPredicate(zoomAvailable)
     header(layout, L.CATEGORY_AUTOMATION, L.WORLD_REFRESH_SCOPE_NOTE)
     toggle(category, "automation", "autoWorldRefresh", "AUTO_WORLD_REFRESH", apply("Automation"))
-    choice(category, "automation", "worldRefreshMode", "AUTO_WORLD_REFRESH", {
+    choice(category, "automation", "worldRefreshMode", "WORLD_REFRESH_ACTION", {
         { "hideOnly", L.WORLD_REFRESH_HIDE_ONLY },
         { "acceptAndHide", L.WORLD_REFRESH_ACCEPT_HIDE },
     }, apply("Automation"), parentEnabled("automation", "autoWorldRefresh"))
@@ -187,7 +199,7 @@ local function buildCombat(category, layout)
     local function queueAvailable()
         return Murgle.Interface.GetSpellQueueWindow() ~= nil
     end
-    local queue = proxy(category, "interface", "spellQueueWindow", "number", L.SPELL_QUEUE, 400, function()
+    local queue = proxy(category, "interface", "spellQueueWindow", "number", L.SPELL_QUEUE_SLIDER, 400, function()
         return Murgle.Interface.GetSpellQueueWindow() or 400
     end, Murgle.Interface.SetSpellQueueWindow)
     local queueOptions = native.CreateSliderOptions(0, 400, 10)
@@ -197,7 +209,7 @@ local function buildCombat(category, layout)
     native.CreateSlider(category, queue, queueOptions, L.SPELL_QUEUE_HELP):AddModifyPredicate(queueAvailable)
     action(
         layout,
-        L.SPELL_QUEUE,
+        L.SPELL_QUEUE_AUTO,
         L.SPELL_QUEUE_AUTO,
         Murgle.Interface.AutoDetectSpellQueueWindow,
         L.SPELL_QUEUE_HELP,
@@ -206,6 +218,11 @@ local function buildCombat(category, layout)
     header(layout, L.CATEGORY_FRAMES)
     toggle(category, "frames", "hidePlayerName", "HIDE_PLAYER_NAME", apply("Frames", "ApplyPlayerName"))
     toggle(category, "frames", "hidePlayerFrame", "HIDE_PLAYER_FRAME", apply("Frames", "ApplyPlayerFrame"))
+    toggle(category, "frames", "hidePortraitDamage", "HIDE_PORTRAIT_DAMAGE", apply("Frames", "ApplyPortraitDamage"))
+    toggle(category, "frames", "hidePlayerBadges", "HIDE_PLAYER_BADGES", apply("Frames", "ApplyPlayerBadges"))
+    header(layout, L.SECTION_ACTION_BARS)
+    toggle(category, "frames", "hideMacroNames", "HIDE_MACRO_NAMES", apply("Frames", "ApplyActionBarText"))
+    toggle(category, "frames", "hideHotkeyText", "HIDE_HOTKEY_TEXT", apply("Frames", "ApplyActionBarText"))
 end
 local function buildMap(category, layout)
     header(layout, L.CATEGORY_MINIMAP)
@@ -265,7 +282,7 @@ local function buildChat(category, layout)
     }, apply("Chat", "ApplyTabs"))
     header(layout, L.CATEGORY_TOOLTIP)
     toggle(category, "tooltip", "cursorAnchor", "CURSOR_ANCHOR", apply("Tooltip", "ApplyCursorAnchor"))
-    choice(category, "tooltip", "anchor", "CURSOR_ANCHOR", {
+    choice(category, "tooltip", "anchor", "TOOLTIP_ANCHOR_POS", {
         { "left", L.CURSOR_LEFT },
         { "right", L.CURSOR_RIGHT },
         { "cursor", L.CURSOR_AT },
@@ -277,7 +294,7 @@ local function buildSound(category, layout)
         category,
         "errors",
         "mode",
-        "SECTION_ERRORS",
+        "ERROR_FILTER_LEVEL",
         { { "all", L.HIDE_ALL }, { "important", L.IMPORTANT } },
         apply("Errors")
     )
@@ -310,7 +327,7 @@ function Settings.Refresh()
         end
     end
 end
-local graphicsHeader, graphicsResetAction, graphicsDirty
+local graphicsResetAction, graphicsDirty
 local graphicsLevelLabels
 
 local function setInitializerTitle(init, text)
@@ -326,16 +343,17 @@ end
 
 local function markGraphicsDirty()
     graphicsDirty = true
-    setInitializerTitle(graphicsHeader, L.CATEGORY_GRAPHICS .. "  |cffffd100(" .. L.RELOAD_HINT .. ")|r")
     setInitializerTitle(graphicsResetAction, L.RELOAD_HINT)
-    local list = SettingsPanel and SettingsPanel.Container and SettingsPanel.Container.SettingsList
+    local list = SettingsPanel
+        and type(SettingsPanel.IsShown) == "function"
+        and SettingsPanel:IsShown()
+        and SettingsPanel.Container
+        and SettingsPanel.Container.SettingsList
     if list and list.ScrollBox and type(list.ScrollBox.ForEachFrame) == "function" then
         list.ScrollBox:ForEachFrame(function(frame)
             local data = type(frame.GetElementData) == "function" and frame:GetElementData()
             local init = data and data.GetData and data:GetData()
-            if init == graphicsHeader and frame.Title and type(frame.Title.SetText) == "function" then
-                frame.Title:SetText(L.CATEGORY_GRAPHICS .. "  |cffffd100(" .. L.RELOAD_HINT .. ")|r")
-            elseif init == graphicsResetAction and frame.Text and type(frame.Text.SetText) == "function" then
+            if init == graphicsResetAction and frame.Text and type(frame.Text.SetText) == "function" then
                 frame.Text:SetText(L.RELOAD_HINT)
             end
         end)
@@ -350,8 +368,6 @@ local function buildGraphics(category, layout)
             [2] = L.GFX_LEVEL_2,
             [3] = L.GFX_LEVEL_3,
         }
-    graphicsHeader = CreateSettingsListSectionHeaderInitializer(L.CATEGORY_GRAPHICS, L.GRAPHICS_HELP)
-    layout:AddInitializer(graphicsHeader)
     for _, item in ipairs({
         { "groundClutter", "GFX_GROUND_CLUTTER" },
         { "drawDistance", "GFX_DRAW_DISTANCE" },
@@ -382,6 +398,10 @@ local function buildGraphics(category, layout)
         { "disableFfxGlow", "DISABLE_FFX_GLOW" },
         { "fastWorldPreload", "FAST_WORLD_PRELOAD" },
         { "lowFrameLatency", "LOW_FRAME_LATENCY" },
+        { "hideCombatDamage", "HIDE_COMBAT_DAMAGE" },
+        { "hideCombatHealing", "HIDE_COMBAT_HEALING" },
+        { "raidClarity", "RAID_CLARITY" },
+        { "raidDispellableDebuffs", "RAID_DISPELLABLE_DEBUFFS" },
     }) do
         local key, labelKey = item[1], item[2]
         toggle(category, "graphics", key, labelKey, function()

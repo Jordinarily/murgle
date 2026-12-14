@@ -794,6 +794,45 @@ local graphicsSpecs = {
         levels = { [1] = { gxMaxFrameLatency = "1" } },
         cvars = { "gxMaxFrameLatency" },
     },
+    {
+        key = "hideCombatDamage",
+        levels = { [1] = { floatingCombatTextCombatDamage = "0" } },
+        cvars = { "floatingCombatTextCombatDamage" },
+    },
+    {
+        key = "hideCombatHealing",
+        levels = { [1] = { floatingCombatTextCombatHealing = "0" } },
+        cvars = { "floatingCombatTextCombatHealing" },
+    },
+    {
+        key = "raidClarity",
+        levels = {
+            [1] = {
+                RAIDsettingsEnabled = "1",
+                raidGraphicsGroundClutter = "1",
+                raidGraphicsProjectedTextures = "1",
+                raidGraphicsSpellDensity = "1",
+                spellClutter = "100",
+            },
+        },
+        cvars = {
+            "RAIDsettingsEnabled",
+            "raidGraphicsGroundClutter",
+            "raidGraphicsProjectedTextures",
+            "raidGraphicsSpellDensity",
+            "spellClutter",
+        },
+    },
+    {
+        key = "raidDispellableDebuffs",
+        levels = {
+            [1] = {
+                raidFramesDisplayDebuffs = "1",
+                raidFramesDisplayOnlyDispellableDebuffs = "1",
+            },
+        },
+        cvars = { "raidFramesDisplayDebuffs", "raidFramesDisplayOnlyDispellableDebuffs" },
+    },
 }
 
 local function restoreCVarDefault(name)

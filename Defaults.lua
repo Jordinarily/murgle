@@ -29,6 +29,10 @@ Murgle.DEFAULTS = {
         disableFfxGlow = false,
         fastWorldPreload = false,
         lowFrameLatency = false,
+        hideCombatDamage = false,
+        hideCombatHealing = false,
+        raidClarity = false,
+        raidDispellableDebuffs = false,
     },
     minimap = {
         cleanSquare = false,
@@ -66,6 +70,10 @@ Murgle.DEFAULTS = {
     frames = {
         hidePlayerName = false,
         hidePlayerFrame = false,
+        hidePortraitDamage = false,
+        hidePlayerBadges = false,
+        hideMacroNames = false,
+        hideHotkeyText = false,
     },
     tooltip = {
         cursorAnchor = false,

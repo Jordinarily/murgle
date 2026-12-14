@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.6 — 2026-12-14
+
+- **Auto-select single gossip:** Added default-on toggle under `Map & Quests -> Quests` supporting `C_GossipInfo` and legacy gossip APIs when 0 active/available quests and 1 gossip option exist (with Shift and combat bypass).
+- **Persistent Micro Menu & Bag Bar hiding:** Enforced hidden state across `Show`/`OnShow`, `UpdateMicroButtons`, `MainMenuBar_UpdateKeyRing`, `ActionBarController_UpdateAll`, `PLAYER_ENTERING_WORLD`, `UPDATE_BINDINGS`, `BAG_UPDATE_DELAYED`, `ZONE_CHANGED_NEW_AREA`, and `CINEMATIC_STOP` without mutating secure anchors.
+- **Graphics & Raid Clarity CVars:** Added `Hide floating combat damage`, `Hide floating combat healing`, `Raid ground & spell clarity`, and `Raid dispellable debuffs only` toggles under `Graphics` with native CVar default restoration on untoggle.
+- **Combat & Frames additions:** Re-added zero-anchor `Hide portrait damage` and `Hide player rest & combat icons` toggles under `Unit Frames`, plus static `Action Bars` toggles (`Hide macro names`, `Hide hotkey text`).
+- **Settings UI Polish:** Standardized labels to Sentence case, deduplicated child/stepper labels (`Action`, `Anchor position`, `Queue window`, `Latency preset`, `Filter level`), shortened `Auto-release in battlegrounds`, disabled/grayed out child controls when parent toggles are off, and removed the redundant `Graphics` sub-header.
+
 ## 1.4.5 — 2026-12-06
 
 - Fixed **Loot and quest sparkles** so classic sparkle particles actually render (`Outline = 3` + `outlineModeShowLootEffectWhenDisabled = 1` with outline shading disabled, since WoW only renders classic sparkles when outlines are off).
