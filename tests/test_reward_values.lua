@@ -192,6 +192,7 @@ test("reward values skips currency ambiguity protected and unsupported frames", 
     QuestInfoFrame.rewardsFrame = {}
     display()
     eq(buttons[2].marker, nil)
+    hooksecurefunc = nil
 end)
 
 test("reward values missing APIs zero prices malformed counts and combat fail closed", function()
@@ -215,4 +216,5 @@ test("reward values missing APIs zero prices malformed counts and combat fail cl
     addon.Rewards:ApplyAll()
     display()
     eq(buttons[2].marker, nil)
+    hooksecurefunc = nil
 end)

@@ -22,14 +22,16 @@ local function withInterface(fn)
     function bar1:HookScript(name, fn)
         self.scripts[name] = fn
     end
-    local pending, combat = {}, false
+    local pending, combat, frames = {}, false, {}
     H.withGlobals({
         MicroMenu = menu,
         BagsBar = bags,
         MainStatusTrackingBarContainer = bar1,
         MurgleDB = { interface = {} },
         CreateFrame = function()
-            error("interface must not create event frames")
+            local ev = H.newEventFrame()
+            frames[#frames + 1] = ev
+            return ev
         end,
     }, function()
         local M = {
@@ -45,7 +47,7 @@ local function withInterface(fn)
         H.loadAddonFile("Modules/Interface.lua", M)
         fn(M, menu, bags, pending, function(value)
             combat = value
-        end, bar1)
+        end, bar1, frames)
     end)
 end
 
@@ -135,6 +137,110 @@ test("missing interface frame retries on explicit apply without affecting other 
         M.Interface.ApplyAll()
         eq(menu.hides, 1)
         eq(bags.shown, false)
+    end)
+end)
+
+test("micro menu and bag bar stay hidden across Show, hooks, and UI events and restore on disable", function()
+    local function vis(shown)
+        local f = H.newVisibilityFrame(shown)
+        return f
+    end
+    local backpack, bag0, keyring = vis(true), vis(true), vis(true)
+    local microBtn = vis(true)
+    local updateMicro, updateKeyRing, updateBars
+    local frames = {}
+    H.withGlobals({
+        MicroMenu = vis(true),
+        BagsBar = vis(true),
+        MainMenuBarBackpackButton = backpack,
+        CharacterBag0Slot = bag0,
+        KeyRingButton = keyring,
+        MICRO_BUTTONS = { "TestMicroButton" },
+        TestMicroButton = microBtn,
+        UpdateMicroButtons = function() end,
+        MainMenuBar_UpdateKeyRing = function() end,
+        ActionBarController_UpdateAll = function() end,
+        MurgleDB = { interface = { hideMicroMenu = true, hideBagBar = true } },
+        InCombatLockdown = function()
+            return false
+        end,
+        CreateFrame = function()
+            local ev = H.newEventFrame()
+            frames[#frames + 1] = ev
+            return ev
+        end,
+        hooksecurefunc = function(obj, method, fn)
+            if type(obj) == "string" then
+                local orig = _G[obj]
+                _G[obj] = function(...)
+                    orig(...)
+                    method(...)
+                end
+                if obj == "UpdateMicroButtons" then
+                    updateMicro = _G[obj]
+                elseif obj == "MainMenuBar_UpdateKeyRing" then
+                    updateKeyRing = _G[obj]
+                elseif obj == "ActionBarController_UpdateAll" then
+                    updateBars = _G[obj]
+                end
+            else
+                local orig = obj[method]
+                obj[method] = function(self, ...)
+                    orig(self, ...)
+                    fn(self, ...)
+                end
+            end
+        end,
+    }, function()
+        local M = {
+            DeferUntilOutOfCombat = function(_, fn)
+                fn()
+            end,
+        }
+        H.loadAddonFile("Modules/Interface.lua", M)
+        M.Interface.Initialize()
+        eq(MicroMenu.shown, false)
+        eq(microBtn.shown, false)
+        eq(BagsBar.shown, false)
+        eq(backpack.shown, false)
+        eq(bag0.shown, false)
+        eq(keyring.shown, false)
+
+        -- Blizzard re-showing via Show(), hooks, or events re-hides cleanly
+        MicroMenu:Show()
+        BagsBar:Show()
+        eq(MicroMenu.shown, false)
+        eq(BagsBar.shown, false)
+
+        microBtn.shown = true
+        updateMicro()
+        eq(microBtn.shown, false)
+
+        keyring.shown = true
+        updateKeyRing()
+        eq(keyring.shown, false)
+
+        backpack.shown = true
+        updateBars()
+        eq(backpack.shown, false)
+
+        local barEv = frames[1]
+        assert(barEv and barEv.events.UPDATE_BINDINGS and barEv.events.BAG_UPDATE_DELAYED)
+        bag0.shown = true
+        barEv.scripts.OnEvent(barEv, "BAG_UPDATE_DELAYED")
+        eq(bag0.shown, false)
+
+        -- Disabling cleanly restores all owned frames and unregisters events
+        MurgleDB.interface.hideMicroMenu = false
+        MurgleDB.interface.hideBagBar = false
+        M.Interface.ApplyAll()
+        eq(MicroMenu.shown, true)
+        eq(microBtn.shown, true)
+        eq(BagsBar.shown, true)
+        eq(backpack.shown, true)
+        eq(bag0.shown, true)
+        eq(keyring.shown, true)
+        eq(next(barEv.events), nil)
     end)
 end)
 

@@ -42,6 +42,7 @@ Murgle.DEFAULTS = {
     automation = {
         trainAll = false,
         skipServiceGossip = false,
+        autoSingleGossip = true,
         autoQuest = false,
         autoTurnIn = false,
         autoWorldRefresh = true,

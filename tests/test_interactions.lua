@@ -156,3 +156,75 @@ test("service gossip leaves quests forced multiple paid flagged and bypassed opt
         show()
     end)
 end)
+
+test("autoSingleGossip selects sole gossip option with zero quests via C_GossipInfo and legacy API", function()
+    withInteractions(function(I, state, options, _, _, getFrame)
+        MurgleDB.automation.autoSingleGossip = true
+        I.ApplyAll()
+        local frame = getFrame()
+        local function show()
+            frame.scripts.OnEvent(frame, "GOSSIP_SHOW")
+        end
+        -- Modern C_GossipInfo with 1 non-flight option and 0 quests
+        options[1].icon = 132050
+        show()
+        eq(state.selected, 1)
+
+        -- Reset via GOSSIP_CLOSED, then verify 2 options or Shift/combat do nothing
+        frame.scripts.OnEvent(frame, "GOSSIP_CLOSED")
+        options[2] = { gossipOptionID = 11, orderIndex = 2, icon = 132050 }
+        show()
+        eq(state.selected, 1)
+
+        options[2] = nil
+        state.shift = true
+        show()
+        eq(state.selected, 1)
+        state.shift = false
+
+        state.quests = 1
+        show()
+        eq(state.selected, 1)
+    end)
+
+    -- Legacy fallback when C_GossipInfo is unavailable
+    local H2 = dofile("tests/helpers.lua")
+    local legacySelected, frame = 0, nil
+    H2.withGlobals({
+        MurgleDB = { automation = { autoSingleGossip = true } },
+        InCombatLockdown = function()
+            return false
+        end,
+        IsShiftKeyDown = function()
+            return false
+        end,
+        C_GossipInfo = false,
+        GetNumGossipAvailableQuests = function()
+            return 0
+        end,
+        GetNumGossipActiveQuests = function()
+            return 0
+        end,
+        GetNumGossipOptions = function()
+            return 1
+        end,
+        SelectGossipOption = function(idx)
+            legacySelected = legacySelected + idx
+        end,
+        CreateFrame = function()
+            frame = H2.newEventFrame()
+            return frame
+        end,
+    }, function()
+        local M = {}
+        H2.loadAddonFile("Modules/Interactions.lua", M)
+        M.Interactions.Initialize()
+        frame.scripts.OnEvent(frame, "GOSSIP_SHOW")
+        eq(legacySelected, 1)
+        frame.scripts.OnEvent(frame, "GOSSIP_SHOW")
+        eq(legacySelected, 1, "must not repeat before GOSSIP_CLOSED")
+        frame.scripts.OnEvent(frame, "GOSSIP_CLOSED")
+        frame.scripts.OnEvent(frame, "GOSSIP_SHOW")
+        eq(legacySelected, 2)
+    end)
+end)

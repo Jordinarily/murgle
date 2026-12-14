@@ -231,6 +231,7 @@ local function buildMap(category, layout)
     local sparkles = toggle(category, "quests", "sparkles", "QUEST_SPARKLES", apply("Quests"), sparklesAvailable)
     condition(sparkles, sparklesAvailable)
     toggle(category, "quests", "rewardValues", "REWARD_VALUES", apply("Rewards"))
+    toggle(category, "automation", "autoSingleGossip", "AUTO_SINGLE_GOSSIP", apply("Interactions"))
     toggle(category, "automation", "autoQuest", "AUTO_QUEST", apply("Automation"))
     toggle(category, "automation", "autoTurnIn", "AUTO_TURN_IN", apply("Automation"))
 end

@@ -2,14 +2,17 @@ local _, Murgle = ...
 local Interface = {}
 Murgle.Interface = Interface
 
-local menuState, bagsState, xpBarState = {}, {}, {}
+local menuState, bagsState, xpBarState = { frames = {} }, { frames = {} }, {}
 local trackerHeaderState, questHeaderState = {}, {}
 local zoneState = {}
 local zoneEvents = { "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }
 local bossState = {}
 local bossEvents = { "BOSS_KILL", "ENCOUNTER_LOOT_RECEIVED" }
 local talkingState = {}
-local startupFrame
+local startupFrame, barEvents
+local barFrameHooked, barGlobalHooked = {}, {}
+local barEventNames =
+    { "PLAYER_ENTERING_WORLD", "UPDATE_BINDINGS", "BAG_UPDATE_DELAYED", "ZONE_CHANGED_NEW_AREA", "CINEMATIC_STOP" }
 
 local function cancelUnusedStartupRetry()
     if not startupFrame then
@@ -63,31 +66,191 @@ local function applyVisibility(frame, state, hide)
     end
 end
 
-local function applyMicroMenu()
-    menuState.pending = nil
-    applyVisibility(MicroMenu, menuState, MurgleDB.interface.hideMicroMenu == true)
+local function frameHideable(frame)
+    return frame
+        and type(frame) == "table"
+        and type(frame.IsShown) == "function"
+        and type(frame.Hide) == "function"
+        and type(frame.Show) == "function"
+        and (type(frame.IsProtected) ~= "function" or not frame:IsProtected())
 end
 
-local function applyBagBar()
-    bagsState.pending = nil
-    applyVisibility(BagsBar, bagsState, MurgleDB.interface.hideBagBar == true)
-end
-
-local function makeDeferredVisibility(deferKey, dbKey, state, applyFn)
-    return function()
-        if state.unavailable then
-            return
-        end
-        if MurgleDB.interface[dbKey] ~= true and state.shown == nil and not state.pending then
-            return
-        end
-        state.pending = true
-        Murgle.DeferUntilOutOfCombat(deferKey, applyFn)
+local function addTarget(list, seen, frame)
+    if frameHideable(frame) and not seen[frame] then
+        seen[frame] = true
+        list[#list + 1] = frame
     end
 end
 
-Interface.ApplyMicroMenu = makeDeferredVisibility("interface.microMenu", "hideMicroMenu", menuState, applyMicroMenu)
-Interface.ApplyBagBar = makeDeferredVisibility("interface.bagBar", "hideBagBar", bagsState, applyBagBar)
+local function collectMicroFrames()
+    local list, seen = {}, {}
+    addTarget(list, seen, MicroMenu)
+    if type(MICRO_BUTTONS) == "table" then
+        for _, name in ipairs(MICRO_BUTTONS) do
+            addTarget(list, seen, _G[name])
+        end
+    end
+    return list
+end
+
+local function collectBagFrames()
+    local list, seen = {}, {}
+    for _, name in ipairs({
+        "BagsBar",
+        "MainMenuBarBackpackButton",
+        "CharacterBag0Slot",
+        "CharacterBag1Slot",
+        "CharacterBag2Slot",
+        "CharacterBag3Slot",
+        "KeyRingButton",
+    }) do
+        addTarget(list, seen, _G[name])
+    end
+    return list
+end
+
+local function syncBarHooksAndEvents()
+    local micro = MurgleDB and MurgleDB.interface and MurgleDB.interface.hideMicroMenu == true
+    local bags = MurgleDB and MurgleDB.interface and MurgleDB.interface.hideBagBar == true
+    if micro or bags then
+        if type(hooksecurefunc) == "function" then
+            if micro and not barGlobalHooked.UpdateMicroButtons and type(UpdateMicroButtons) == "function" then
+                barGlobalHooked.UpdateMicroButtons = true
+                hooksecurefunc("UpdateMicroButtons", function()
+                    if MurgleDB.interface.hideMicroMenu == true then
+                        Interface.ApplyMicroMenu()
+                    end
+                end)
+            end
+            if
+                bags
+                and not barGlobalHooked.MainMenuBar_UpdateKeyRing
+                and type(MainMenuBar_UpdateKeyRing) == "function"
+            then
+                barGlobalHooked.MainMenuBar_UpdateKeyRing = true
+                hooksecurefunc("MainMenuBar_UpdateKeyRing", function()
+                    if MurgleDB.interface.hideBagBar == true then
+                        Interface.ApplyBagBar()
+                    end
+                end)
+            end
+            if
+                not barGlobalHooked.ActionBarController_UpdateAll
+                and type(ActionBarController_UpdateAll) == "function"
+            then
+                barGlobalHooked.ActionBarController_UpdateAll = true
+                hooksecurefunc("ActionBarController_UpdateAll", function()
+                    if MurgleDB.interface.hideMicroMenu == true then
+                        Interface.ApplyMicroMenu()
+                    end
+                    if MurgleDB.interface.hideBagBar == true then
+                        Interface.ApplyBagBar()
+                    end
+                end)
+            end
+        end
+        if not barEvents and type(CreateFrame) == "function" then
+            barEvents = CreateFrame("Frame")
+            barEvents:SetScript("OnEvent", function(_, event)
+                if event == "BAG_UPDATE_DELAYED" then
+                    if MurgleDB.interface.hideBagBar == true then
+                        Interface.ApplyBagBar()
+                    end
+                    return
+                end
+                if MurgleDB.interface.hideMicroMenu == true then
+                    Interface.ApplyMicroMenu()
+                end
+                if MurgleDB.interface.hideBagBar == true then
+                    Interface.ApplyBagBar()
+                end
+            end)
+        end
+        if barEvents then
+            for _, event in ipairs(barEventNames) do
+                barEvents:RegisterEvent(event)
+            end
+        end
+    elseif barEvents then
+        for _, event in ipairs(barEventNames) do
+            barEvents:UnregisterEvent(event)
+        end
+    end
+end
+
+local function hookBarFrame(frame, dbKey, applyFn)
+    if barFrameHooked[frame] then
+        return
+    end
+    barFrameHooked[frame] = true
+    local function enforce()
+        if MurgleDB and MurgleDB.interface and MurgleDB.interface[dbKey] == true then
+            applyFn()
+        end
+    end
+    if type(frame.HookScript) == "function" then
+        frame:HookScript("OnShow", enforce)
+    end
+    if type(hooksecurefunc) == "function" then
+        hooksecurefunc(frame, "Show", enforce)
+    end
+end
+
+local function applyBarGroup(dbKey, state, collectFn, applyPublic)
+    state.pending = nil
+    local hide = MurgleDB.interface[dbKey] == true
+    if hide then
+        local targets = next(state.frames) ~= nil and {} or collectFn()
+        for frame in pairs(state.frames) do
+            targets[#targets + 1] = frame
+        end
+        for _, frame in ipairs(targets) do
+            if frameHideable(frame) then
+                if state.frames[frame] == nil then
+                    state.frames[frame] = frame:IsShown()
+                end
+                hookBarFrame(frame, dbKey, applyPublic)
+                frame:Hide()
+            end
+        end
+    else
+        for frame, origShown in pairs(state.frames) do
+            if frameHideable(frame) then
+                if origShown then
+                    frame:Show()
+                else
+                    frame:Hide()
+                end
+            end
+            state.frames[frame] = nil
+        end
+    end
+    syncBarHooksAndEvents()
+end
+
+local function makeDeferredBarVisibility(deferKey, dbKey, state, collectFn)
+    local applyPublic
+    local function applyNow()
+        applyBarGroup(dbKey, state, collectFn, applyPublic)
+    end
+    applyPublic = function()
+        cancelUnusedStartupRetry()
+        if state.unavailable then
+            return
+        end
+        if MurgleDB.interface[dbKey] ~= true and next(state.frames) == nil and not state.pending then
+            syncBarHooksAndEvents()
+            return
+        end
+        state.pending = true
+        Murgle.DeferUntilOutOfCombat(deferKey, applyNow)
+    end
+    return applyPublic
+end
+
+Interface.ApplyMicroMenu =
+    makeDeferredBarVisibility("interface.microMenu", "hideMicroMenu", menuState, collectMicroFrames)
+Interface.ApplyBagBar = makeDeferredBarVisibility("interface.bagBar", "hideBagBar", bagsState, collectBagFrames)
 
 local function applyXPBar()
     xpBarState.pending = nil
