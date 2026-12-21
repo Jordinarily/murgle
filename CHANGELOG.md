@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.8 — 2026-12-21
+
+- Fixed **Auto world refresh** (`acceptAndHide` / `hideOnly`) in `Modules/Automation.lua` so popup acceptance still fires when `ShardTransferImminentFrame` exists without firing `OnEvent`, retries late-loaded toast frames when `HandleShardTransferImminentEvent` triggers, and hides visible toast/minimize frames cleanly.
+
 ## 1.4.7 — 2026-12-21
 
 - Fixed **Hide player rest & combat icons** and **Hide portrait damage** to also target modern WoW Forever `PlayerFrameContentMain` / `PlayerFrameContentContextual` regions (`PlayerRestLoop`, `RestIcon`, `AttackIcon`, `StatusTexture`, `HitIndicator`) with a `PLAYER_ENTERING_WORLD` retry.

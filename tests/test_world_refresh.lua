@@ -357,3 +357,15 @@ test("native World Refresh mode preserves enable choice and resets to hide-only"
         eq(mode:GetValue(), "hideOnly")
     end)
 end)
+
+test("World Refresh acceptAndHide accepts on popup even when toast exists without firing OnEvent", function()
+    withRefresh(function(A, s)
+        local main = toastFixture(s)
+        MurgleDB.automation.worldRefreshMode = "acceptAndHide"
+        A.ApplyAll()
+        GameEvent.HandleShardTransferImminentEvent()
+        eq(s.accepted, 1)
+        eq(s.hides, 1)
+        eq(main.shown, false)
+    end, true)
+end)

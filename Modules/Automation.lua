@@ -7,7 +7,7 @@ local acted = {}
 local refreshDefinition, refreshButtonAction, refreshOnShow, refreshExpiration
 local refreshEventTable, refreshAction
 local refreshToast, refreshMinimize
-local refreshing = false
+local refreshing, toastAccepted, popupAccepted = false, false, false
 local selectingQuest = false
 local gossipHookedFrames = {}
 local refreshKey = "SHARD_TRANSFER_IMMINENT_EVENT"
@@ -70,7 +70,22 @@ local function toastMatches(frame, expected, mixin)
         and type(frame.Hide) == "function"
 end
 
+local applyRefreshToast
+local function toastSafe(frame, expected, mixin)
+    return toastMatches(frame, expected, mixin) and visible(frame)
+end
+
+local function clearAcceptedFlags()
+    if C_Timer and type(C_Timer.After) == "function" then
+        C_Timer.After(0, function()
+            toastAccepted = false
+            popupAccepted = false
+        end)
+    end
+end
+
 local function onRefreshWarning()
+    applyRefreshToast()
     local mode = refreshMode()
     if
         not mode
@@ -97,23 +112,33 @@ local function onRefreshWarning()
         if not C_PlayerInteractionManager or C_PlayerInteractionManager.ShardTransferConfirm ~= refreshAction then
             return
         end
-        if refreshToast then
-            -- Either native event order is possible; the toast may already be
-            -- hidden. A stale hook must not suppress the manual fallback.
-            if not toastMatches(refreshToast, ShardTransferImminentFrame, ShardTransferImminentMixin) then
-                return
-            end
+        if refreshToast and not toastMatches(refreshToast, ShardTransferImminentFrame, ShardTransferImminentMixin) then
+            return
+        end
+        if toastAccepted then
+            toastAccepted = false
         else
             -- The explicit opt-in calls only the documented refresh action, never
             -- a generic popup callback. Its synchronous events cannot accept twice.
+            popupAccepted = true
             refreshing = true
             refreshAction()
             refreshing = false
+            clearAcceptedFlags()
         end
     end
     -- Acceptance may synchronously close or reuse the pooled dialog.
     if refreshDefinitionMatches() and StaticPopup_FindVisible(refreshKey) == dialog and refreshDialogSafe(dialog) then
         dialog:Hide()
+    end
+    if refreshToast and toastSafe(refreshToast, ShardTransferImminentFrame, ShardTransferImminentMixin) then
+        refreshToast:Hide()
+    end
+    if
+        refreshMinimize
+        and toastSafe(refreshMinimize, ShardTransferImminentMinimizeButton, ShardTransferImminentMinimizeMixin)
+    then
+        refreshMinimize:Hide()
     end
 end
 
@@ -150,10 +175,6 @@ local function applyWorldRefresh()
     hooksecurefunc(GameEvent, "HandleShardTransferImminentEvent", onRefreshWarning)
 end
 
-local function toastSafe(frame, expected, mixin)
-    return toastMatches(frame, expected, mixin) and visible(frame)
-end
-
 local function onToastWarning(frame, event)
     local mode = refreshMode()
     if
@@ -181,9 +202,15 @@ local function onToastWarning(frame, event)
         then
             return
         end
-        refreshing = true
-        refreshAction()
-        refreshing = false
+        if popupAccepted then
+            popupAccepted = false
+        else
+            toastAccepted = true
+            refreshing = true
+            refreshAction()
+            refreshing = false
+            clearAcceptedFlags()
+        end
     end
     expected = primary and ShardTransferImminentFrame or ShardTransferImminentMinimizeButton
     if toastSafe(frame, expected, mixin) then
@@ -191,7 +218,7 @@ local function onToastWarning(frame, event)
     end
 end
 
-local function applyRefreshToast()
+applyRefreshToast = function()
     if not refreshMode() then
         return
     end
