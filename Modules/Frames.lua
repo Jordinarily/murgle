@@ -178,10 +178,34 @@ function Frames.ApplyPlayerBadges()
     })
 end
 
+local function syncActionBarEvents()
+    local frames = MurgleDB and MurgleDB.frames
+    local active = frames and (frames.hideMacroNames == true or frames.hideHotkeyText == true)
+    if active then
+        if not actionLoginFrame and type(CreateFrame) == "function" then
+            actionLoginFrame = CreateFrame("Frame")
+            actionLoginFrame:SetScript("OnEvent", function(self, event)
+                if event == "PLAYER_LOGIN" then
+                    self:UnregisterEvent("PLAYER_LOGIN")
+                end
+                Frames.ApplyActionBarText()
+            end)
+            actionLoginFrame:RegisterEvent("PLAYER_LOGIN")
+        end
+        if actionLoginFrame then
+            actionLoginFrame:RegisterEvent("UPDATE_BINDINGS")
+        end
+    elseif actionLoginFrame then
+        actionLoginFrame:UnregisterEvent("PLAYER_LOGIN")
+        actionLoginFrame:UnregisterEvent("UPDATE_BINDINGS")
+    end
+end
+
 function Frames.ApplyActionBarText()
     local frames = MurgleDB and MurgleDB.frames
     applyActionRegion("Name", frames and frames.hideMacroNames == true)
     applyActionRegion("HotKey", frames and frames.hideHotkeyText == true)
+    syncActionBarEvents()
 end
 
 function Frames.ApplyAll()
@@ -195,19 +219,6 @@ end
 function Frames.Initialize()
     Frames.ApplyAll()
     local frames = MurgleDB and MurgleDB.frames
-    if
-        frames
-        and (frames.hideMacroNames == true or frames.hideHotkeyText == true)
-        and not actionLoginFrame
-        and type(CreateFrame) == "function"
-    then
-        actionLoginFrame = CreateFrame("Frame")
-        actionLoginFrame:RegisterEvent("PLAYER_LOGIN")
-        actionLoginFrame:SetScript("OnEvent", function(self)
-            self:UnregisterEvent("PLAYER_LOGIN")
-            Frames.ApplyActionBarText()
-        end)
-    end
     if
         frames
         and (frames.hidePortraitDamage == true or frames.hidePlayerBadges == true)

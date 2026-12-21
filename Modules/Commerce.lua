@@ -2,7 +2,7 @@ local _, Murgle = ...
 local Commerce = {}
 Murgle.Commerce = Commerce
 
-local events, restockButton, dialog, batch, pendingReview
+local events, dialog, batch
 local hooked = false
 local advancing = false
 local MAX_QUANTITY = 1000
@@ -12,17 +12,13 @@ local function integer(value)
     return type(value) == "number" and value >= 0 and value < math.huge and value == math.floor(value)
 end
 
-local function settings()
-    return MurgleDB and MurgleDB.lootVendors
+local function enabled()
+    local db = MurgleDB and MurgleDB.lootVendors
+    return db and db.bulkBuy == true
 end
 
-local function enabled(key)
-    local db = settings()
-    return db and db[key] == true
-end
-
-local function allowed(key)
-    return enabled(key) and InCombatLockdown() == false and MerchantFrame:IsShown() and MerchantFrame.selectedTab == 1
+local function allowed()
+    return enabled() and InCombatLockdown() == false and MerchantFrame:IsShown() and MerchantFrame.selectedTab == 1
 end
 
 local function restore(session)
@@ -51,7 +47,6 @@ end
 
 local function stop()
     batch = nil
-    pendingReview = nil
 end
 
 local function item(index, owner)
@@ -148,7 +143,7 @@ local function advance()
     local sent = 0
     while batch do
         local work = batch
-        if not allowed(work.feature) then
+        if not allowed() then
             stop()
             break
         end
@@ -192,7 +187,6 @@ local function advance()
                 break
             end
             entry.remaining = entry.remaining - pending.quantity
-            entry.expectedCount = count
             work.pending = nil
             if entry.remaining == 0 then
                 work.position = work.position + 1
@@ -202,7 +196,6 @@ local function advance()
             local quantity = math.min(entry.remaining, current.limit)
             if
                 not count
-                or (work.feature == "restock" and count ~= entry.expectedCount)
                 or quantity > maximum(current)
                 or quantity % current.pack ~= 0
                 or sent >= MAX_REQUESTS
@@ -222,40 +215,37 @@ local function advance()
     advancing = false
 end
 
-local function begin(entries, feature)
+local function begin(entries)
     stop()
-    if not allowed(feature) then
+    if not allowed() then
         return
     end
-    batch = { entries = entries, position = 1, requests = 0, feature = feature }
+    batch = { entries = entries, position = 1, requests = 0 }
     advance()
 end
 
 local function extend(owner)
     stop()
     restore(dialog)
-    local target = enabled("restock") and IsAltKeyDown() == true and IsShiftKeyDown() == true
-    local feature = target and "restock" or "bulkBuy"
-    if not allowed(feature) or not StackSplitFrame:IsShown() or StackSplitFrame.owner ~= owner then
+    if not allowed() or not StackSplitFrame:IsShown() or StackSplitFrame.owner ~= owner then
         return
     end
     local product = item(owner:GetID(), owner)
     if not product or type(owner.SplitStack) ~= "function" then
         return
     end
-    local max = target and MAX_QUANTITY or maximum(product)
-    max = math.floor(max / product.pack) * product.pack
+    local max = math.floor(maximum(product) / product.pack) * product.pack
     if max < product.pack then
         return
     end
-    local session = { owner = owner, original = owner.SplitStack, product = product, feature = feature }
+    local session = { owner = owner, original = owner.SplitStack, product = product }
     session.wrapper = function(button, quantity)
         if
             session.used
             or dialog ~= session
             or button ~= owner
             or not session.closed
-            or not allowed(feature)
+            or not allowed()
             or StackSplitFrame.owner ~= owner
             or owner:GetID() ~= product.index
             or not same(product, item(product.index, owner))
@@ -269,88 +259,11 @@ local function extend(owner)
         end
         session.used = true
         restore(session)
-        if target then
-            settings().restockTargets[product.id] = quantity
-        else
-            begin({ { product = product, remaining = quantity } }, feature)
-        end
+        begin({ { product = product, remaining = quantity } })
     end
     dialog = session
     owner.SplitStack = session.wrapper
     StackSplitFrame:UpdateStackSplitFrame(max)
-end
-
-local function reviewRestock()
-    stop()
-    if not allowed("restock") then
-        return
-    end
-    local entries, total, lines, seen = {}, 0, {}, {}
-    local count = GetMerchantNumItems()
-    if not integer(count) or count > 1000 then
-        return
-    end
-    for index = 1, count do
-        local product = item(index)
-        if product then
-            local target = settings().restockTargets[product.id]
-            local count = carried(product.id)
-            if seen[product.id] then
-                -- Duplicate offers make the intended stock/price ambiguous.
-                return
-            end
-            seen[product.id] = true
-            if integer(target) and target > 0 and target <= MAX_QUANTITY and count then
-                local quantity = math.floor(math.max(0, target - count) / product.pack) * product.pack
-                if quantity > 0 then
-                    if quantity > maximum(product) then
-                        return
-                    end
-                    local cost = quantity / product.pack * product.price
-                    total = total + cost
-                    entries[#entries + 1] = {
-                        product = product,
-                        remaining = quantity,
-                        count = count,
-                        expectedCount = count,
-                        target = target,
-                    }
-                    lines[#lines + 1] = product.link .. " x" .. quantity
-                end
-            end
-        end
-    end
-    if #entries == 0 or total > GetMoney() then
-        return
-    end
-    local review = { entries = entries }
-    pendingReview = review
-    local text = (Murgle.L.COMMERCE_RESTOCK_REVIEW or "Restock these items for %s?"):format(GetMoneyString(total))
-        .. "\n\n"
-        .. table.concat(lines, "\n")
-    StaticPopup_ShowCustomGenericConfirmation({
-        text = text,
-        callback = function()
-            if pendingReview ~= review or review.entries ~= entries or not allowed("restock") then
-                return
-            end
-            review.entries = nil
-            local money = GetMoney()
-            if not integer(money) or money < total then
-                return
-            end
-            for _, entry in ipairs(entries) do
-                if
-                    not same(entry.product, item(entry.product.index))
-                    or carried(entry.product.id) ~= entry.count
-                    or settings().restockTargets[entry.product.id] ~= entry.target
-                then
-                    return
-                end
-            end
-            begin(entries, "restock")
-        end,
-    })
 end
 
 local function available()
@@ -358,16 +271,11 @@ local function available()
         and type(hooksecurefunc) == "function"
         and type(InCombatLockdown) == "function"
         and type(GetMoney) == "function"
-        and type(IsAltKeyDown) == "function"
-        and type(IsShiftKeyDown) == "function"
         and type(GetMerchantItemID) == "function"
         and type(GetMerchantItemLink) == "function"
         and type(GetMerchantItemMaxStack) == "function"
-        and type(GetMerchantNumItems) == "function"
         and type(MerchantItemButton_BuyMultipleStacks) == "function"
         and type(BuyMerchantItem) == "function"
-        and type(GetMoneyString) == "function"
-        and type(StaticPopup_ShowCustomGenericConfirmation) == "function"
         and C_Timer
         and type(C_Timer.After) == "function"
         and C_Item
@@ -384,28 +292,15 @@ local function available()
         and type(StackSplitFrame.UpdateStackSplitFrame) == "function"
 end
 
-function Commerce.ClearRestockTargets()
-    stop()
-    cancelDialog()
-    if settings() then
-        settings().restockTargets = {}
-    end
-end
-
 function Commerce.ApplyAll()
-    pendingReview = nil
-    if not available() or (not enabled("bulkBuy") and not enabled("restock")) then
+    if not available() or not enabled() then
         stop()
         cancelDialog()
         if events then
             events:UnregisterAllEvents()
         end
-        if restockButton then
-            restockButton:Hide()
-        end
         return
     end
-    settings().restockTargets = type(settings().restockTargets) == "table" and settings().restockTargets or {}
     if not hooked then
         hooksecurefunc("MerchantItemButton_BuyMultipleStacks", extend)
         hooksecurefunc(StackSplitFrame, "OpenStackSplitFrame", function()
@@ -438,13 +333,6 @@ function Commerce.ApplyAll()
                 advance()
             end
         end)
-        restockButton = CreateFrame("Button", "MurgleRestockButton", MerchantFrame, "UIPanelButtonTemplate")
-        restockButton:SetSize(88, 22)
-        -- Native money/currency insets occupy the bottom 27 pixels. Keep this
-        -- in the right footer above money, away from the left repair buttons.
-        restockButton:SetPoint("BOTTOMRIGHT", MerchantFrame, "BOTTOMRIGHT", -8, 40)
-        restockButton:SetText(Murgle.L.COMMERCE_RESTOCK or "Restock")
-        restockButton:SetScript("OnClick", reviewRestock)
     end
     for _, event in ipairs({
         "MERCHANT_SHOW",
@@ -457,13 +345,6 @@ function Commerce.ApplyAll()
     }) do
         events:RegisterEvent(event)
     end
-    if batch and not enabled(batch.feature) then
-        stop()
-    end
-    if dialog and not enabled(dialog.feature) then
-        cancelDialog()
-    end
-    restockButton:SetShown(enabled("restock"))
 end
 
 function Commerce.Initialize()

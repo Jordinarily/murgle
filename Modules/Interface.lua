@@ -2,7 +2,7 @@ local _, Murgle = ...
 local Interface = {}
 Murgle.Interface = Interface
 
-local menuState, bagsState, xpBarState = { frames = {} }, { frames = {} }, {}
+local menuState, bagsState, xpBarState = { frames = {}, slots = {} }, { frames = {}, slots = {} }, {}
 local trackerHeaderState, questHeaderState = {}, {}
 local zoneState = {}
 local zoneEvents = { "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA" }
@@ -75,25 +75,26 @@ local function frameHideable(frame)
         and (type(frame.IsProtected) ~= "function" or not frame:IsProtected())
 end
 
-local function addTarget(list, seen, frame)
-    if frameHideable(frame) and not seen[frame] then
+local function addTarget(list, seen, state, slotName, frame)
+    if not state.slots[slotName] and frameHideable(frame) and not seen[frame] and state.frames[frame] == nil then
         seen[frame] = true
+        state.slots[slotName] = frame
         list[#list + 1] = frame
     end
 end
 
-local function collectMicroFrames()
+local function collectMicroFrames(state)
     local list, seen = {}, {}
-    addTarget(list, seen, MicroMenu)
+    addTarget(list, seen, state, "MicroMenu", _G.MicroMenu)
     if type(MICRO_BUTTONS) == "table" then
         for _, name in ipairs(MICRO_BUTTONS) do
-            addTarget(list, seen, _G[name])
+            addTarget(list, seen, state, name, _G[name])
         end
     end
     return list
 end
 
-local function collectBagFrames()
+local function collectBagFrames(state)
     local list, seen = {}, {}
     for _, name in ipairs({
         "BagsBar",
@@ -104,7 +105,7 @@ local function collectBagFrames()
         "CharacterBag3Slot",
         "KeyRingButton",
     }) do
-        addTarget(list, seen, _G[name])
+        addTarget(list, seen, state, name, _G[name])
     end
     return list
 end
@@ -200,7 +201,7 @@ local function applyBarGroup(dbKey, state, collectFn, applyPublic)
     state.pending = nil
     local hide = MurgleDB.interface[dbKey] == true
     if hide then
-        local targets = next(state.frames) ~= nil and {} or collectFn()
+        local targets = collectFn(state)
         for frame in pairs(state.frames) do
             targets[#targets + 1] = frame
         end
@@ -223,6 +224,9 @@ local function applyBarGroup(dbKey, state, collectFn, applyPublic)
                 end
             end
             state.frames[frame] = nil
+        end
+        for slot in pairs(state.slots) do
+            state.slots[slot] = nil
         end
     end
     syncBarHooksAndEvents()
@@ -921,7 +925,7 @@ function Interface.ResetGraphicsCVars()
     end
 end
 
-function Interface.ApplyCVars()
+function Interface.ApplyCVars(explicitKey)
     for _, entry in ipairs(cvarToggles) do
         local enabled = MurgleDB.interface[entry.key] == true
         if enabled then
@@ -931,9 +935,38 @@ function Interface.ApplyCVars()
             if readCVar(entry.cvar) ~= entry.value then
                 writeCVar(entry.cvar, entry.value)
             end
-        elseif cvarPrior[entry.cvar] ~= nil then
-            writeCVar(entry.cvar, cvarPrior[entry.cvar])
-            cvarPrior[entry.cvar] = nil
+        elseif explicitKey == entry.key or cvarPrior[entry.cvar] ~= nil then
+            restoreCVarDefault(entry.cvar)
+        end
+    end
+end
+
+function Interface.ResetSavedCVars(previous)
+    if type(previous) ~= "table" then
+        return
+    end
+    if type(previous.graphics) == "table" then
+        local hasGraphics = false
+        for _, spec in ipairs(graphicsSpecs) do
+            local raw = previous.graphics[spec.key]
+            if raw == true or (type(raw) == "number" and raw > 0) then
+                hasGraphics = true
+                break
+            end
+        end
+        if hasGraphics then
+            Interface.ResetGraphicsCVars()
+        end
+    end
+    if type(previous.interface) == "table" then
+        if previous.interface.cameraZoomSpeed ~= nil then
+            writeCVar("cameraZoomSpeed", defaultCVar("cameraZoomSpeed") or "20")
+            cvarPrior["cameraZoomSpeed"] = nil
+        end
+        for _, entry in ipairs(cvarToggles) do
+            if previous.interface[entry.key] == true or cvarPrior[entry.cvar] ~= nil then
+                restoreCVarDefault(entry.cvar)
+            end
         end
     end
 end

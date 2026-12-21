@@ -49,9 +49,9 @@ local function available()
     return type(CreateSettingsListSectionHeaderInitializer) == "function"
         and type(CreateSettingsButtonInitializer) == "function"
 end
-local function apply(module, method)
+local function apply(module, method, arg)
     return function()
-        Murgle[module][method or "ApplyAll"]()
+        Murgle[module][method or "ApplyAll"](arg)
     end
 end
 local function proxy(category, group, key, kind, name, default, get, set)
@@ -173,7 +173,7 @@ local function buildGeneral(category, layout)
         { "maxNameplateDistance", "MAX_NAMEPLATE_DISTANCE", "ApplyCVars" },
         { "maxCameraZoom", "MAX_CAMERA_ZOOM", "ApplyCVars" },
     }) do
-        toggle(category, "interface", item[1], item[2], apply("Interface", item[3]))
+        toggle(category, "interface", item[1], item[2], apply("Interface", item[3], item[1]))
     end
     local function zoomAvailable()
         return Murgle.Interface.GetCameraZoomSpeed() ~= nil

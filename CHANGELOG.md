@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.9 — 2026-12-21
+
+- Fixed untoggling General CVar options (`maxCameraZoom`, `instantQuestText`, `disableTutorials`, `maxNameplateDistance`) in `Modules/Interface.lua` so native Blizzard defaults are restored even after `/reload`.
+- Fixed `/murgle reset` (`Murgle.ResetDB()` in `Core.lua`) to restore active Graphics CVars, `cameraZoomSpeed`, and General CVar toggles even after `/reload`.
+- Fixed `Hide bag bar` and `Hide micro menu` in `Modules/Interface.lua` to still capture late-created `KeyRingButton`, bag slots, or `MICRO_BUTTONS` after initial frames are already hidden without overwriting replacement globals.
+- Updated `Modules/Frames.lua` to re-hide `HotKey` and `Name` action bar text on `UPDATE_BINDINGS` while active (and unregister when disabled).
+- Gutted retired merchant `restock` code (`restockTargets`, `MurgleRestockButton`, confirmation popup, and unused localization/test fixtures) from `Modules/Commerce.lua`, `Defaults.lua`, `Locale.lua`, and `tests/test_commerce.lua`, preserving `bulkBuy`.
+
 ## 1.4.8 — 2026-12-21
 
 - Fixed **Auto world refresh** (`acceptAndHide` / `hideOnly`) in `Modules/Automation.lua` so popup acceptance still fires when `ShardTransferImminentFrame` exists without firing `OnEvent`, retries late-loaded toast frames when `HandleShardTransferImminentEvent` triggers, and hides visible toast/minimize frames cleanly.

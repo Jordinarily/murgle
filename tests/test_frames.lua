@@ -309,20 +309,27 @@ test("action bar macro names and hotkeys hide across bars on login and toggle", 
         eq(ab1Key.alpha, 1)
         eq(mb12Key.alpha, 1)
 
-        -- One-shot PLAYER_LOGIN frame re-applies and unregisters
+        -- One-shot PLAYER_LOGIN frame re-applies and unregisters PLAYER_LOGIN while keeping UPDATE_BINDINGS
         local login = frames[1]
-        assert(login and login.events.PLAYER_LOGIN)
+        assert(login and login.events.PLAYER_LOGIN and login.events.UPDATE_BINDINGS)
         ab1Name.alpha = 1
         login.scripts.OnEvent(login, "PLAYER_LOGIN")
         eq(ab1Name.alpha, 0)
         eq(login.events.PLAYER_LOGIN, nil)
+        eq(login.events.UPDATE_BINDINGS, true)
 
-        -- Toggling hotkey text hides and restores cleanly
+        -- Keybind updates re-hide visible hotkey/name fontstrings while active
         MurgleDB.frames.hideHotkeyText = true
         M.Frames.ApplyActionBarText()
         eq(ab1Key.alpha, 0)
         eq(mb12Key.alpha, 0)
+        ab1Key.alpha = 1
+        mb12Name.alpha = 1
+        login.scripts.OnEvent(login, "UPDATE_BINDINGS")
+        eq(ab1Key.alpha, 0)
+        eq(mb12Name.alpha, 0)
 
+        -- Disabling both restores regions and unregisters binding listener
         MurgleDB.frames.hideMacroNames = false
         MurgleDB.frames.hideHotkeyText = false
         M.Frames.ApplyActionBarText()
@@ -330,5 +337,6 @@ test("action bar macro names and hotkeys hide across bars on login and toggle", 
         eq(mb12Name.alpha, 1)
         eq(ab1Key.alpha, 1)
         eq(mb12Key.alpha, 1)
+        eq(login.events.UPDATE_BINDINGS, nil)
     end)
 end)

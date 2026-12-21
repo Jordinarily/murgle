@@ -192,7 +192,7 @@ test("removed controls and actions stay absent", function()
                 M.L.MARK_CURSOR_ITEM,
                 M.L.CLEAR_MARKED_ITEMS,
                 M.L.SELL_MARKED,
-                M.L.CLEAR_RESTOCK,
+                "Clear restock targets",
                 M.L.CLICK_CASTING,
                 M.L.MUTE_ALL,
                 M.L.UNMUTE_ALL,

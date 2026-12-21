@@ -737,3 +737,106 @@ test("saved header cleanup retries late native creation at login and releases li
         MurgleDB = M.ApplyDefaults({ interface = { objectiveTrackerHeaders = true } })
     end)
 end)
+
+test("late keyring and micro buttons are captured even when other bar frames are already hidden", function()
+    local backpack, lateKeyring, lateMicro =
+        H.newVisibilityFrame(true), H.newVisibilityFrame(true), H.newVisibilityFrame(true)
+    H.withGlobals({
+        BagsBar = H.newVisibilityFrame(true),
+        MainMenuBarBackpackButton = backpack,
+        KeyRingButton = nil,
+        MicroMenu = H.newVisibilityFrame(true),
+        MICRO_BUTTONS = { "LateMicroButton" },
+        LateMicroButton = nil,
+        MurgleDB = { interface = { hideMicroMenu = true, hideBagBar = true } },
+        InCombatLockdown = function()
+            return false
+        end,
+        CreateFrame = H.newEventFrame,
+        hooksecurefunc = function() end,
+    }, function()
+        local M = {
+            DeferUntilOutOfCombat = function(_, fn)
+                fn()
+            end,
+        }
+        H.loadAddonFile("Modules/Interface.lua", M)
+        M.Interface.Initialize()
+        eq(backpack.shown, false)
+
+        KeyRingButton = lateKeyring
+        LateMicroButton = lateMicro
+        M.Interface.ApplyAll()
+        eq(lateKeyring.shown, false)
+        eq(lateMicro.shown, false)
+
+        MurgleDB.interface.hideBagBar = false
+        MurgleDB.interface.hideMicroMenu = false
+        M.Interface.ApplyAll()
+        eq(lateKeyring.shown, true)
+        eq(lateMicro.shown, true)
+    end)
+end)
+
+test("untoggling general CVars and ResetDB restore native defaults after reload", function()
+    local cvars = {
+        cameraDistanceMaxZoomFactor = "2.6",
+        instantQuestText = "1",
+        showTutorials = "0",
+        nameplateMaxDistance = "41",
+        cameraZoomSpeed = "35",
+        ResampleAlwaysSharpen = "1",
+        ffxGlow = "0",
+    }
+    local defaults = {
+        cameraDistanceMaxZoomFactor = "1.9",
+        instantQuestText = "0",
+        showTutorials = "1",
+        nameplateMaxDistance = "20",
+        cameraZoomSpeed = "20",
+        ResampleAlwaysSharpen = "0",
+        ffxGlow = "1",
+    }
+    H.withGlobals({
+        GetCVar = function(name)
+            return cvars[name]
+        end,
+        SetCVar = function(name, value)
+            cvars[name] = tostring(value)
+            return true
+        end,
+        GetCVarDefault = function(name)
+            return defaults[name]
+        end,
+    }, function()
+        UI.withAddon(function(M, s)
+            -- Even when enabled before startup (post-/reload), untoggling restores native defaults.
+            s:setting("interface", "maxCameraZoom"):SetValue(false)
+            eq(cvars.cameraDistanceMaxZoomFactor, "1.9")
+
+            -- ResetDB restores remaining general CVars, cameraZoomSpeed, and graphics CVars.
+            M.ResetDB()
+            eq(cvars.instantQuestText, "0")
+            eq(cvars.showTutorials, "1")
+            eq(cvars.nameplateMaxDistance, "20")
+            eq(cvars.cameraZoomSpeed, "20")
+            eq(cvars.ResampleAlwaysSharpen, "0")
+            eq(cvars.ffxGlow, "1")
+            eq(MurgleDB.interface.cameraZoomSpeed, nil)
+        end, function(M)
+            MurgleDB = M.ApplyDefaults({
+                interface = {
+                    maxCameraZoom = true,
+                    instantQuestText = true,
+                    disableTutorials = true,
+                    maxNameplateDistance = true,
+                    cameraZoomSpeed = 35,
+                },
+                graphics = {
+                    sharpen = true,
+                    disableFfxGlow = true,
+                },
+            })
+        end)
+    end)
+end)

@@ -118,9 +118,15 @@ function Murgle.ApplyAllSettings()
 end
 
 function Murgle.ResetDB()
+    local previous = MurgleDB
     MurgleDB = Murgle.ApplyDefaults({})
-    if Murgle.Interface and Murgle.Interface.SetSpellQueueWindow then
-        Murgle.Interface.SetSpellQueueWindow(400)
+    if Murgle.Interface then
+        if Murgle.Interface.ResetSavedCVars then
+            Murgle.Interface.ResetSavedCVars(previous)
+        end
+        if Murgle.Interface.SetSpellQueueWindow then
+            Murgle.Interface.SetSpellQueueWindow(400)
+        end
     end
     Murgle.ApplyAllSettings()
     if Murgle.Settings and Murgle.Settings.Refresh then

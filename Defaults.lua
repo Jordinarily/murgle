@@ -57,7 +57,6 @@ Murgle.DEFAULTS = {
     lootVendors = {
         ammoCount = false,
         bulkBuy = false,
-        restockTargets = {},
         fastLoot = true,
         sellJunk = false,
         autoRepair = false,
@@ -222,6 +221,7 @@ function Murgle.ApplyDefaults(db)
         db.lootVendors.openClams = nil
         db.lootVendors.markedJunk = nil
         db.lootVendors.restock = nil
+        db.lootVendors.restockTargets = nil
         db.lootVendors.disenchantClick = nil
     end
     if db.chat then

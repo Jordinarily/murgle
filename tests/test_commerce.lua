@@ -24,20 +24,6 @@ local function fixture(fn)
         function f:Show()
             self.shown = true
         end
-        function f:SetShown(value)
-            self.shown = value
-        end
-        function f:SetPoint() end
-        function f:SetSize() end
-        function f:SetText(text)
-            self.text = text
-        end
-        function f:Enable()
-            self.enabled = true
-        end
-        function f:Disable()
-            self.enabled = false
-        end
         state.frames[#state.frames + 1] = f
         return f
     end
@@ -71,8 +57,7 @@ local function fixture(fn)
         end
     end
     state.event = event
-    function state:open(alt)
-        self.alt = alt
+    function state:open()
         split:OpenStackSplitFrame(20, button, "BOTTOMLEFT", "TOPLEFT", 1)
         assert(self.hooks.MerchantItemButton_BuyMultipleStacks)(button)
     end
@@ -104,18 +89,12 @@ local function fixture(fn)
         MerchantItem1ItemButton = button,
         MERCHANT_HIGH_PRICE_COST = 1500000,
         NUM_BAG_SLOTS = 4,
-        MurgleDB = { lootVendors = { bulkBuy = false, restock = false, restockTargets = {} } },
+        MurgleDB = { lootVendors = { bulkBuy = false } },
         CreateFrame = function()
             return frame()
         end,
         InCombatLockdown = function()
             return state.combat == true
-        end,
-        IsAltKeyDown = function()
-            return state.alt == true
-        end,
-        IsShiftKeyDown = function()
-            return true
         end,
         C_Timer = {
             After = function(_, callback)
@@ -156,14 +135,8 @@ local function fixture(fn)
         GetMerchantItemMaxStack = function()
             return 20
         end,
-        GetMerchantNumItems = function()
-            return 1
-        end,
         GetMoney = function()
             return state.money
-        end,
-        GetMoneyString = function(amount)
-            return tostring(amount)
         end,
         BuyMerchantItem = function(index, quantity)
             state.purchases[#state.purchases + 1] = { index, quantity }
@@ -179,9 +152,6 @@ local function fixture(fn)
                 state.hooks[name] = callback
             end
         end,
-        StaticPopup_ShowCustomGenericConfirmation = function(data)
-            state.popup = data
-        end,
     }, function()
         Helpers.loadAddonFile("Modules/Commerce.lua", M)
         M.Commerce.Initialize()
@@ -189,9 +159,8 @@ local function fixture(fn)
     end)
 end
 
-local function enable(M, restock)
+local function enable(M)
     MurgleDB.lootVendors.bulkBuy = true
-    MurgleDB.lootVendors.restock = restock == true
     M.Commerce.ApplyAll()
 end
 
@@ -354,31 +323,6 @@ test("commerce finite stock waits for stock acknowledgement and reentrancy is bo
     end)
 end)
 
-test("commerce explicit restock targets save without buying and require cost review", function()
-    fixture(function(M, s, _, split)
-        enable(M, true)
-        s:open(true)
-        s:okay(50)
-        s:flush()
-        eq(MurgleDB.lootVendors.restockTargets[42], 50)
-        eq(#s.purchases, 0)
-        s.alt = false
-        local restock = s.frames[#s.frames]
-        assert(restock.scripts.OnClick)(restock)
-        eq(#s.purchases, 0)
-        assert(s.popup and s.popup.text:find("500", 1, true))
-        s.popup.callback()
-        eq(#s.purchases, 1)
-        s:ack(20)
-        s:ack(20)
-        s:ack(10)
-        eq(s.count, 50)
-        M.Commerce.ClearRestockTargets()
-        eq(next(MurgleDB.lootVendors.restockTargets), nil)
-        eq(split.owner ~= nil, true)
-    end)
-end)
-
 test("commerce disabling an open dialog closes extended quantities and cancels in-flight work", function()
     fixture(function(M, s, button, split, original)
         enable(M)
@@ -438,54 +382,6 @@ test("commerce opening another native quantity dialog restores previous owner im
     end)
 end)
 
-test("commerce restock review cannot spend after close reset disable or target changes", function()
-    fixture(function(M, s)
-        enable(M, true)
-        MurgleDB.lootVendors.restockTargets[42] = 40
-        local button = s.frames[#s.frames]
-        button.scripts.OnClick(button)
-        local old = s.popup.callback
-        s.event("MERCHANT_CLOSED")
-        s.event("MERCHANT_SHOW")
-        old()
-        eq(#s.purchases, 0)
-        button.scripts.OnClick(button)
-        old = s.popup.callback
-        MurgleDB.lootVendors.restock = false
-        M.Commerce.ApplyAll()
-        MurgleDB.lootVendors.restock = true
-        M.Commerce.ApplyAll()
-        old()
-        eq(#s.purchases, 0)
-        button.scripts.OnClick(button)
-        old = s.popup.callback
-        MurgleDB.lootVendors.restockTargets[42] = 50
-        old()
-        eq(#s.purchases, 0)
-        button.scripts.OnClick(button)
-        old = s.popup.callback
-        M.Commerce.ClearRestockTargets()
-        old()
-        eq(#s.purchases, 0)
-    end)
-end)
-
-test("commerce restock rounds missing quantities down to whole vendor packs", function()
-    fixture(function(M, s)
-        enable(M, true)
-        s.pack, s.count = 5, 3
-        MurgleDB.lootVendors.restockTargets[42] = 50
-        local button = s.frames[#s.frames]
-        button.scripts.OnClick(button)
-        s.popup.callback()
-        s:ack(20)
-        s:ack(20)
-        s:ack(5)
-        eq(s.count, 48)
-        eq(#s.purchases, 3)
-    end)
-end)
-
 test("commerce ordinary nonrefundable gold consumables follow native no-popup path", function()
     fixture(function(M, s, button)
         enable(M)
@@ -495,44 +391,8 @@ test("commerce ordinary nonrefundable gold consumables follow native no-popup pa
         s:okay(40)
         s:flush()
         eq(#s.purchases, 1)
-        eq(s.popup, nil, "bulk quantities do not accept or manufacture a native purchase prompt")
         s:ack(20)
         s:ack(20)
         eq(#s.purchases, 2)
-    end)
-end)
-
-test("commerce restock stops when a later queued item's count changes", function()
-    fixture(function(M, s)
-        local counts = { [42] = 0, [43] = 0 }
-        C_Item.GetItemCount = function(id)
-            return counts[id]
-        end
-        GetMerchantItemID = function(index)
-            return 41 + index
-        end
-        GetMerchantItemLink = function(index)
-            return "item:" .. (41 + index)
-        end
-        GetMerchantNumItems = function()
-            return 2
-        end
-        enable(M, true)
-        MurgleDB.lootVendors.restockTargets[42] = 20
-        MurgleDB.lootVendors.restockTargets[43] = 20
-        local button = s.frames[#s.frames]
-        button.scripts.OnClick(button)
-        s.popup.callback()
-        eq(#s.purchases, 1)
-        eq(s.purchases[1][1], 1)
-        -- The owner acquires B while the server acknowledges purchase A.
-        -- The reviewed B quantity is now stale and must never be submitted.
-        counts[43] = 15
-        counts[42] = 20
-        s.money = s.money - 200
-        s.event("BAG_UPDATE_DELAYED")
-        s.event("PLAYER_MONEY")
-        eq(#s.purchases, 1, "restock must stop before exceeding the later item's reviewed target")
-        eq(counts[43], 15)
     end)
 end)
