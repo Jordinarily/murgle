@@ -10,7 +10,18 @@ local regionStates = {
 local regionHooked = {}
 local playerFrameHidden, playerFramePriorAlpha
 local actionBarState = { Name = {}, HotKey = {} }
-local actionLoginFrame
+local actionLoginFrame, regionRetryFrame
+
+local function resolveRegion(path)
+    local cur = _G
+    for segment in string.gmatch(path, "[^%.]+") do
+        if type(cur) ~= "table" then
+            return nil
+        end
+        cur = cur[segment]
+    end
+    return cur
+end
 
 local ACTION_BAR_PREFIXES = {
     "ActionButton",
@@ -20,7 +31,7 @@ local ACTION_BAR_PREFIXES = {
     "MultiBarLeftButton",
 }
 
-local function applyAlphaGroup(dbKey, deferKey, names)
+local function applyAlphaGroup(dbKey, deferKey, paths)
     local state = regionStates[dbKey]
     local hide = MurgleDB.frames and MurgleDB.frames[dbKey] == true
     if not hide and next(state.frames) == nil then
@@ -28,13 +39,13 @@ local function applyAlphaGroup(dbKey, deferKey, names)
     end
     if type(InCombatLockdown) == "function" and InCombatLockdown() then
         Murgle.DeferUntilOutOfCombat(deferKey, function()
-            applyAlphaGroup(dbKey, deferKey, names)
+            applyAlphaGroup(dbKey, deferKey, paths)
         end)
         return
     end
     if hide then
-        for _, name in ipairs(names) do
-            local region = _G[name]
+        for _, path in ipairs(paths) do
+            local region = resolveRegion(path)
             if
                 region
                 and type(region.GetAlpha) == "function"
@@ -145,15 +156,26 @@ function Frames.ApplyPlayerFrame()
 end
 
 function Frames.ApplyPortraitDamage()
-    applyAlphaGroup("hidePortraitDamage", "frames.portraitDamage", { "PlayerHitIndicator", "PetHitIndicator" })
+    applyAlphaGroup("hidePortraitDamage", "frames.portraitDamage", {
+        "PlayerHitIndicator",
+        "PetHitIndicator",
+        "PlayerFrame.PlayerFrameContent.PlayerFrameContentMain.HitIndicator",
+        "PlayerFrame.PlayerFrameContent.PlayerFrameContentMain.HitIndicator.HitText",
+        "PetFrame.HitIndicator",
+    })
 end
 
 function Frames.ApplyPlayerBadges()
-    applyAlphaGroup(
-        "hidePlayerBadges",
-        "frames.playerBadges",
-        { "PlayerRestIcon", "PlayerRestGlow", "PlayerAttackIcon", "PlayerAttackGlow" }
-    )
+    applyAlphaGroup("hidePlayerBadges", "frames.playerBadges", {
+        "PlayerRestIcon",
+        "PlayerRestGlow",
+        "PlayerAttackIcon",
+        "PlayerAttackGlow",
+        "PlayerFrame.PlayerFrameContent.PlayerFrameContentContextual.PlayerRestLoop",
+        "PlayerFrame.PlayerFrameContent.PlayerFrameContentContextual.RestIcon",
+        "PlayerFrame.PlayerFrameContent.PlayerFrameContentContextual.AttackIcon",
+        "PlayerFrame.PlayerFrameContent.PlayerFrameContentMain.StatusTexture",
+    })
 end
 
 function Frames.ApplyActionBarText()
@@ -184,6 +206,20 @@ function Frames.Initialize()
         actionLoginFrame:SetScript("OnEvent", function(self)
             self:UnregisterEvent("PLAYER_LOGIN")
             Frames.ApplyActionBarText()
+        end)
+    end
+    if
+        frames
+        and (frames.hidePortraitDamage == true or frames.hidePlayerBadges == true)
+        and not regionRetryFrame
+        and type(CreateFrame) == "function"
+    then
+        regionRetryFrame = CreateFrame("Frame")
+        regionRetryFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+        regionRetryFrame:SetScript("OnEvent", function(self)
+            self:UnregisterEvent("PLAYER_ENTERING_WORLD")
+            Frames.ApplyPortraitDamage()
+            Frames.ApplyPlayerBadges()
         end)
     end
 end

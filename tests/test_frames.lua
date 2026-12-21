@@ -223,6 +223,7 @@ end)
 test("portrait damage and player badges hide via zero-anchor alpha and Show hooks", function()
     local hit, petHit = region(), region()
     local rest, restGlow, atk, atkGlow = region(), region(), region(), region()
+    local modernHit, modernRestLoop, modernAtk, modernStatus = region(), region(), region(), region()
     local hooked = {}
     H.withGlobals({
         PlayerHitIndicator = hit,
@@ -241,31 +242,43 @@ test("portrait damage and player badges hide via zero-anchor alpha and Show hook
         end,
     }, function()
         withFrames(function(F)
+            PlayerFrame.PlayerFrameContent = {
+                PlayerFrameContentMain = { HitIndicator = modernHit, StatusTexture = modernStatus },
+                PlayerFrameContentContextual = { PlayerRestLoop = modernRestLoop, AttackIcon = modernAtk },
+            }
             MurgleDB.frames.hidePortraitDamage = true
             MurgleDB.frames.hidePlayerBadges = true
             F.ApplyAll()
             eq(hit.alpha, 0)
             eq(petHit.alpha, 0)
+            eq(modernHit.alpha, 0)
             eq(rest.alpha, 0)
             eq(restGlow.alpha, 0)
             eq(atk.alpha, 0)
             eq(atkGlow.alpha, 0)
+            eq(modernRestLoop.alpha, 0)
+            eq(modernAtk.alpha, 0)
+            eq(modernStatus.alpha, 0)
 
             -- Re-showing via Blizzard Show() keeps alpha at 0 while enabled
             hit.alpha = 1
             hit:Show()
             eq(hit.alpha, 0)
 
-            rest.alpha = 1
-            rest:Show()
-            eq(rest.alpha, 0)
+            modernRestLoop.alpha = 1
+            modernRestLoop:Show()
+            eq(modernRestLoop.alpha, 0)
 
             -- Disabling restores prior alpha and leaves Show() inert
             MurgleDB.frames.hidePortraitDamage = false
             MurgleDB.frames.hidePlayerBadges = false
             F.ApplyAll()
             eq(hit.alpha, 1)
+            eq(modernHit.alpha, 1)
             eq(rest.alpha, 1)
+            eq(modernRestLoop.alpha, 1)
+            eq(modernAtk.alpha, 1)
+            eq(modernStatus.alpha, 1)
         end)
     end)
 end)

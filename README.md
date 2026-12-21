@@ -168,7 +168,7 @@ Handles WoW Forever's World Refresh warning prompts safely:
 Console-backed visual and performance tuning without background polling:
 
 - **Default / Low / Medium / High sliders:** Grass & ground clutter, View & draw distance, Small object detail, Water reflections, Weather density, Shadows & lighting, and Particles & physics.
-- **Toggles:** Image sharpening (`ResampleAlwaysSharpen`), Disable screen glow (`ffxGlow`), Fast loading screens (`worldPreloadNonCritical`), Low frame latency (`gxMaxFrameLatency`), Hide floating combat damage/healing, Raid ground & spell clarity, and Raid dispellable debuffs only.
+- **Toggles:** Image sharpening (`ResampleAlwaysSharpen`), Disable screen glow (`ffxGlow`), Remove drunk visual effects (`ffxNether` + `ffxGlow`), Fast loading screens (`worldPreloadNonCritical`), Low frame latency (`gxMaxFrameLatency`), Hide floating combat damage/healing, Raid ground & spell clarity, and Show important raid and dispellable debuffs only.
 - **Clean restoration:** Setting any slider to **Default**, untoggling an option, or clicking **Reset to default** restores native Blizzard CVar defaults and shows an inline reload notice.
 
 ---

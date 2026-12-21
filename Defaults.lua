@@ -27,6 +27,7 @@ Murgle.DEFAULTS = {
         particlesPhysics = 0,
         sharpen = false,
         disableFfxGlow = false,
+        disableDrunkEffect = false,
         fastWorldPreload = false,
         lowFrameLatency = false,
         hideCombatDamage = false,

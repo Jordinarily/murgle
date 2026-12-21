@@ -209,7 +209,7 @@ local function buildCombat(category, layout)
     native.CreateSlider(category, queue, queueOptions, L.SPELL_QUEUE_HELP):AddModifyPredicate(queueAvailable)
     action(
         layout,
-        L.SPELL_QUEUE_AUTO,
+        L.SPELL_QUEUE_AUTO_LABEL,
         L.SPELL_QUEUE_AUTO,
         Murgle.Interface.AutoDetectSpellQueueWindow,
         L.SPELL_QUEUE_HELP,
@@ -344,20 +344,7 @@ end
 local function markGraphicsDirty()
     graphicsDirty = true
     setInitializerTitle(graphicsResetAction, L.RELOAD_HINT)
-    local list = SettingsPanel
-        and type(SettingsPanel.IsShown) == "function"
-        and SettingsPanel:IsShown()
-        and SettingsPanel.Container
-        and SettingsPanel.Container.SettingsList
-    if list and list.ScrollBox and type(list.ScrollBox.ForEachFrame) == "function" then
-        list.ScrollBox:ForEachFrame(function(frame)
-            local data = type(frame.GetElementData) == "function" and frame:GetElementData()
-            local init = data and data.GetData and data:GetData()
-            if init == graphicsResetAction and frame.Text and type(frame.Text.SetText) == "function" then
-                frame.Text:SetText(L.RELOAD_HINT)
-            end
-        end)
-    end
+    Settings.Refresh()
 end
 
 local function buildGraphics(category, layout)
@@ -396,6 +383,7 @@ local function buildGraphics(category, layout)
     for _, item in ipairs({
         { "sharpen", "GFX_SHARPEN" },
         { "disableFfxGlow", "DISABLE_FFX_GLOW" },
+        { "disableDrunkEffect", "DISABLE_DRUNK_EFFECT" },
         { "fastWorldPreload", "FAST_WORLD_PRELOAD" },
         { "lowFrameLatency", "LOW_FRAME_LATENCY" },
         { "hideCombatDamage", "HIDE_COMBAT_DAMAGE" },
@@ -458,7 +446,11 @@ function Settings.Initialize()
 end
 function Settings.Show()
     if Settings.Initialize() then
-        native.OpenToCategory(root:GetID())
+        if C_SettingsUtil and type(C_SettingsUtil.OpenSettingsPanel) == "function" then
+            C_SettingsUtil.OpenSettingsPanel(root:GetID())
+        else
+            native.OpenToCategory(root:GetID())
+        end
     end
 end
 Settings.Toggle = Settings.Show

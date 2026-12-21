@@ -785,6 +785,11 @@ local graphicsSpecs = {
         cvars = { "ffxGlow" },
     },
     {
+        key = "disableDrunkEffect",
+        levels = { [1] = { ffxNether = "0", ffxGlow = "0" } },
+        cvars = { "ffxNether", "ffxGlow" },
+    },
+    {
         key = "fastWorldPreload",
         levels = { [1] = { worldPreloadNonCritical = "0" } },
         cvars = { "worldPreloadNonCritical" },
@@ -868,29 +873,38 @@ function Interface.ApplyGraphics(explicitKey)
     if not MurgleDB or type(MurgleDB.graphics) ~= "table" then
         return
     end
+    local desired, resetCVars = {}, {}
     for _, spec in ipairs(graphicsSpecs) do
         local raw = MurgleDB.graphics[spec.key]
         local level = raw == true and 1 or (type(raw) == "number" and math.floor(raw + 0.5) or 0)
         local map = level > 0 and spec.levels[level] or nil
         if map then
             for cvar, target in pairs(map) do
-                if cvarPrior[cvar] == nil then
-                    cvarPrior[cvar] = readCVar(cvar)
-                end
-                if readCVar(cvar) ~= target then
-                    writeCVar(cvar, target)
-                end
+                desired[cvar] = target
             end
         elseif explicitKey == spec.key then
             for _, cvar in ipairs(spec.cvars) do
-                restoreCVarDefault(cvar)
+                resetCVars[cvar] = true
             end
         elseif explicitKey == nil then
             for _, cvar in ipairs(spec.cvars) do
                 if cvarPrior[cvar] ~= nil then
-                    restoreCVarDefault(cvar)
+                    resetCVars[cvar] = true
                 end
             end
+        end
+    end
+    for cvar, target in pairs(desired) do
+        if cvarPrior[cvar] == nil then
+            cvarPrior[cvar] = readCVar(cvar)
+        end
+        if readCVar(cvar) ~= target then
+            writeCVar(cvar, target)
+        end
+    end
+    for cvar in pairs(resetCVars) do
+        if desired[cvar] == nil then
+            restoreCVarDefault(cvar)
         end
     end
 end

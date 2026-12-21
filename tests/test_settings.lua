@@ -326,6 +326,8 @@ test("FCT and raid CVars apply and restore defaults cleanly", function()
     local cvars = {
         floatingCombatTextCombatDamage = "1",
         floatingCombatTextCombatHealing = "1",
+        ffxGlow = "1",
+        ffxNether = "1",
         RAIDsettingsEnabled = "0",
         raidGraphicsGroundClutter = "5",
         raidGraphicsProjectedTextures = "0",
@@ -374,6 +376,17 @@ test("FCT and raid CVars apply and restore defaults cleanly", function()
             eq(cvars.floatingCombatTextCombatDamage, "1")
             eq(cvars.raidGraphicsGroundClutter, "5")
             eq(cvars.raidFramesDisplayOnlyDispellableDebuffs, "0")
+
+            -- Drunk effect shares ffxGlow safely with disableFfxGlow
+            s:setting("graphics", "disableFfxGlow"):SetValue(true)
+            s:setting("graphics", "disableDrunkEffect"):SetValue(true)
+            eq(cvars.ffxNether, "0")
+            eq(cvars.ffxGlow, "0")
+            s:setting("graphics", "disableDrunkEffect"):SetValue(false)
+            eq(cvars.ffxNether, "1")
+            eq(cvars.ffxGlow, "0", "ffxGlow remains 0 while disableFfxGlow is on")
+            s:setting("graphics", "disableFfxGlow"):SetValue(false)
+            eq(cvars.ffxGlow, "1")
         end)
     end)
 end)
@@ -399,10 +412,15 @@ test("deduplicated child controls indent, disable when parent unchecked, and no 
         local errorCtrl = s:control("errors", "mode")
         eq(errorCtrl.setting.name, "Filter level")
 
+        local foundAutoSuggest = false
         for _, c in ipairs(s.controls) do
+            if c.buttonText == "Auto Suggest MS" then
+                foundAutoSuggest = true
+            end
             if not c.setting and not c.buttonText then
                 assert(c.name ~= M.L.CATEGORY_GRAPHICS, "redundant Graphics sub-header must be removed")
             end
         end
+        assert(foundAutoSuggest, "Auto Suggest MS button text must be present")
     end)
 end)

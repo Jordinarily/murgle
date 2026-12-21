@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.7 — 2026-12-21
+
+- Fixed **Hide player rest & combat icons** and **Hide portrait damage** to also target modern WoW Forever `PlayerFrameContentMain` / `PlayerFrameContentContextual` regions (`PlayerRestLoop`, `RestIcon`, `AttackIcon`, `StatusTexture`, `HitIndicator`) with a `PLAYER_ENTERING_WORLD` retry.
+- Added **Remove drunk visual effects** (`ffxNether = 0` + `ffxGlow = 0`, sharing `ffxGlow` cleanly with **Disable screen glow**).
+- Renamed latency preset button text to **Auto Suggest MS** and raid debuff toggle to **Show important raid and dispellable debuffs only** (with clear notes on Blizzard boss-aura flags).
+- Removed direct `SettingsPanel.Container.SettingsList.ScrollBox` manipulation and adopted `C_SettingsUtil.OpenSettingsPanel` when available to reduce Settings panel taint.
+
 ## 1.4.6 — 2026-12-14
 
 - **Auto-select single gossip:** Added default-on toggle under `Map & Quests -> Quests` supporting `C_GossipInfo` and legacy gossip APIs when 0 active/available quests and 1 gossip option exist (with Shift and combat bypass).
