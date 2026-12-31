@@ -183,6 +183,78 @@ local function showCopyPopup(url)
     end
 end
 
+local function buildAboutCanvas()
+    local panel = CreateFrame("Frame")
+    local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalHuge")
+    title:SetPoint("TOPLEFT", 16, -16)
+    title:SetText(L.SETTINGS_ROOT_TITLE)
+
+    local sub = panel:CreateFontString(nil, "ARTWORK", "GameFontDisable")
+    sub:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -4)
+    sub:SetText("Version " .. Murgle.GetVersion() .. "  ·  " .. L.ABOUT_SUBTITLE)
+
+    local div1 = panel:CreateTexture(nil, "ARTWORK")
+    div1:SetPoint("TOPLEFT", sub, "BOTTOMLEFT", 0, -10)
+    div1:SetPoint("RIGHT", panel, "RIGHT", -16, 0)
+    div1:SetHeight(1)
+    div1:SetColorTexture(1, 1, 1, 0.12)
+
+    local intro = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    intro:SetPoint("TOPLEFT", div1, "BOTTOMLEFT", 0, -12)
+    intro:SetPoint("RIGHT", panel, "RIGHT", -24, 0)
+    intro:SetJustifyH("LEFT")
+    intro:SetWordWrap(true)
+    intro:SetText(L.ABOUT_INTRO)
+
+    local linksHeader = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    linksHeader:SetPoint("TOPLEFT", intro, "BOTTOMLEFT", 0, -16)
+    linksHeader:SetText(L.ABOUT_LINKS)
+
+    local gh = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    gh:SetPoint("TOPLEFT", linksHeader, "BOTTOMLEFT", 8, -8)
+    gh:SetText(L.ABOUT_GITHUB)
+
+    local cf = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    cf:SetPoint("TOPLEFT", gh, "BOTTOMLEFT", 0, -6)
+    cf:SetText(L.ABOUT_CURSEFORGE)
+
+    local sup = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    sup:SetPoint("TOPLEFT", cf, "BOTTOMLEFT", 0, -10)
+    sup:SetText(L.ABOUT_SUPPORT .. " — " .. L.ABOUT_SUPPORT_HELP)
+
+    local copyBtn = CreateFrame("Button", nil, panel, "UIPanelButtonTemplate")
+    copyBtn:SetSize(72, 20)
+    copyBtn:SetPoint("LEFT", sup, "RIGHT", 12, 0)
+    copyBtn:SetText(L.ABOUT_COPY_BUTTON)
+    copyBtn:SetScript("OnClick", function()
+        showCopyPopup("https://github.com/sponsors/Jordinarily")
+    end)
+
+    local contactHeader = panel:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    contactHeader:SetPoint("TOPLEFT", sup, "BOTTOMLEFT", -8, -18)
+    contactHeader:SetText(L.ABOUT_CONTACT)
+
+    local charText = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    charText:SetPoint("TOPLEFT", contactHeader, "BOTTOMLEFT", 8, -8)
+    charText:SetText(L.ABOUT_CHARACTER)
+
+    local realmText = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    realmText:SetPoint("TOPLEFT", charText, "BOTTOMLEFT", 0, -6)
+    realmText:SetText(L.ABOUT_REALM)
+
+    local btagText = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    btagText:SetPoint("TOPLEFT", realmText, "BOTTOMLEFT", 0, -6)
+    btagText:SetText(L.ABOUT_BATTLETAG)
+
+    local closing = panel:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    closing:SetPoint("TOPLEFT", btagText, "BOTTOMLEFT", -8, -16)
+    closing:SetPoint("RIGHT", panel, "RIGHT", -24, 0)
+    closing:SetJustifyH("LEFT")
+    closing:SetWordWrap(true)
+    closing:SetText(L.ABOUT_CLOSING)
+    return panel
+end
+
 local function buildAbout(_, layout)
     header(layout, L.SETTINGS_ROOT_TITLE .. " " .. Murgle.GetVersion(), L.ABOUT_SUBTITLE)
     header(layout, L.ABOUT_INTRO)
@@ -541,8 +613,12 @@ function Settings.Initialize()
     end
     native = _G.Settings
     local layout
-    root, layout = native.RegisterVerticalLayoutCategory(L.SETTINGS_ROOT_TITLE)
-    buildAbout(root, layout)
+    if type(native.RegisterCanvasLayoutCategory) == "function" and type(CreateFrame) == "function" then
+        root = native.RegisterCanvasLayoutCategory(buildAboutCanvas(), L.SETTINGS_ROOT_TITLE)
+    else
+        root, layout = native.RegisterVerticalLayoutCategory(L.SETTINGS_ROOT_TITLE)
+        buildAbout(root, layout)
+    end
     for _, item in ipairs({
         { L.CATEGORY_GENERAL, buildGeneral },
         { L.SECTION_COMBAT, buildCombat },

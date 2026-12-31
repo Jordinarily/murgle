@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2 — 2026-12-31
+
+- **About Page Canvas Layout (`Settings.lua`):** Switched the **Murgle** root About tab to `Settings.RegisterCanvasLayoutCategory` with proper word-wrapping (`SetWordWrap(true)`) and compact spacing so the entire page fits cleanly on one screen with zero scrolling and zero horizontal clipping.
+
 ## 1.5.1 — 2026-12-31
 
 - **About Tab Redesign (`Settings.lua`, `Locale.lua`):** Added native subtitle/version line, friendly intro paragraph, plain-text GitHub/CurseForge links, TOS-safe `Copy` button on Support / Donate only, dedicated **Author & In-Game** section (`Uruk Guy`, `EU - PVP (WoW Forever)`, `UrukGuy#2561`), closing feedback note, and hid `DefaultsButton` on the About page.
