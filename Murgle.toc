@@ -26,4 +26,5 @@ Modules/Tooltip.lua
 Modules/Errors.lua
 Modules/Sound.lua
 Modules/Ammo.lua
+Modules/Social.lua
 Settings.lua

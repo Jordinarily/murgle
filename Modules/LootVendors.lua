@@ -212,6 +212,32 @@ function LootVendors.ApplyAll()
     hookedFrames[frame] = true
 end
 
+local easyDeleteFrame
+function LootVendors.ApplyEasyDelete()
+    local enable = MurgleDB and MurgleDB.lootVendors and MurgleDB.lootVendors.easyDelete == true
+    if not enable then
+        if easyDeleteFrame then
+            easyDeleteFrame:UnregisterEvent("DELETE_ITEM_CONFIRM")
+        end
+        return
+    end
+    if not easyDeleteFrame and type(CreateFrame) == "function" then
+        easyDeleteFrame = CreateFrame("Frame")
+        easyDeleteFrame:SetScript("OnEvent", function()
+            if MurgleDB and MurgleDB.lootVendors and MurgleDB.lootVendors.easyDelete == true then
+                local box = StaticPopup1EditBox
+                if box and type(box.SetText) == "function" then
+                    box:SetText(DELETE_ITEM_CONFIRM_STRING or "DELETE")
+                end
+            end
+        end)
+    end
+    if easyDeleteFrame then
+        easyDeleteFrame:RegisterEvent("DELETE_ITEM_CONFIRM")
+    end
+end
+
 function LootVendors.Initialize()
     LootVendors.ApplyAll()
+    LootVendors.ApplyEasyDelete()
 end

@@ -470,6 +470,76 @@ function Chat.ApplyTabs()
     Murgle.DeferUntilOutOfCombat("chat.tabs", applyTabs)
 end
 
+local copyFrame, copyEditBox
+function Chat.ApplyClassColors()
+    local enable = MurgleDB and MurgleDB.chat and MurgleDB.chat.classColors == true
+    if not enable then
+        return
+    end
+    if C_CVar and type(C_CVar.SetCVar) == "function" then
+        C_CVar.SetCVar("chatClassColorOverride", "0")
+    elseif type(SetCVar) == "function" then
+        SetCVar("chatClassColorOverride", "0")
+    end
+    if type(ToggleChatColorNamesByClassGroup) == "function" and type(CHAT_CONFIG_CHAT_LEFT) == "table" then
+        for _, info in ipairs(CHAT_CONFIG_CHAT_LEFT) do
+            if info and info.type then
+                ToggleChatColorNamesByClassGroup(true, info.type)
+            end
+        end
+    end
+end
+
+function Chat.CopyChat()
+    if type(CreateFrame) ~= "function" then
+        return
+    end
+    local lines = {}
+    if DEFAULT_CHAT_FRAME and type(DEFAULT_CHAT_FRAME.GetNumMessages) == "function" then
+        local total = DEFAULT_CHAT_FRAME:GetNumMessages()
+        local start = math.max(1, total - 199)
+        for i = start, total do
+            local msg = DEFAULT_CHAT_FRAME:GetMessageInfo(i)
+            if type(msg) == "string" and msg ~= "" then
+                lines[#lines + 1] = msg
+            end
+        end
+    end
+    if not copyFrame then
+        copyFrame = CreateFrame("Frame", "MurgleCopyChatFrame", UIParent)
+        copyFrame:SetSize(520, 320)
+        copyFrame:SetPoint("CENTER")
+        if type(copyFrame.SetFrameStrata) == "function" then
+            copyFrame:SetFrameStrata("DIALOG")
+        end
+        if type(copyFrame.CreateTexture) == "function" then
+            local bg = copyFrame:CreateTexture(nil, "BACKGROUND")
+            bg:SetAllPoints()
+            bg:SetColorTexture(0.05, 0.05, 0.05, 0.9)
+        end
+        copyEditBox = CreateFrame("EditBox", nil, copyFrame)
+        copyEditBox:SetPoint("TOPLEFT", 12, -12)
+        copyEditBox:SetPoint("BOTTOMRIGHT", -12, 12)
+        if type(copyEditBox.SetMultiLine) == "function" then
+            copyEditBox:SetMultiLine(true)
+        end
+        if type(copyEditBox.SetAutoFocus) == "function" then
+            copyEditBox:SetAutoFocus(true)
+        end
+        if type(copyEditBox.SetFontObject) == "function" and ChatFontNormal then
+            copyEditBox:SetFontObject(ChatFontNormal)
+        end
+        copyEditBox:SetScript("OnEscapePressed", function()
+            copyFrame:Hide()
+        end)
+    end
+    copyEditBox:SetText(table.concat(lines, "\n"))
+    if type(copyEditBox.HighlightText) == "function" then
+        copyEditBox:HighlightText()
+    end
+    copyFrame:Show()
+end
+
 function Chat.ApplyAll()
     Chat.ApplyCleanChat()
     Chat.ApplyCombatLog()

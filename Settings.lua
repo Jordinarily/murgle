@@ -316,6 +316,8 @@ local function buildCombat(category, layout)
     toggle(category, "frames", "hidePlayerFrame", "HIDE_PLAYER_FRAME", apply("Frames", "ApplyPlayerFrame"))
     toggle(category, "frames", "hidePortraitDamage", "HIDE_PORTRAIT_DAMAGE", apply("Frames", "ApplyPortraitDamage"))
     toggle(category, "frames", "hidePlayerBadges", "HIDE_PLAYER_BADGES", apply("Frames", "ApplyPlayerBadges"))
+    toggle(category, "frames", "flatRaidFrames", "FLAT_RAID_FRAMES", apply("Frames", "ApplyRaidFrames"))
+    toggle(category, "frames", "highlightDispel", "HIGHLIGHT_DISPEL", apply("Frames", "ApplyRaidFrames"))
     header(layout, L.SECTION_ACTION_BARS)
     toggle(category, "frames", "hideMacroNames", "HIDE_MACRO_NAMES", apply("Frames", "ApplyActionBarText"))
     toggle(category, "frames", "hideHotkeyText", "HIDE_HOTKEY_TEXT", apply("Frames", "ApplyActionBarText"))
@@ -325,6 +327,13 @@ local function buildMap(category, layout)
     toggle(category, "minimap", "cleanSquare", "CLEAN_SQUARE_MINIMAP", apply("Minimap", "ApplyCleanSquare"))
     toggle(category, "minimap", "hideClock", "HIDE_CLOCK", apply("Minimap", "ApplyClock"))
     toggle(category, "minimap", "hideTracking", "HIDE_TRACKING", apply("Minimap", "ApplyTracking"))
+    toggle(
+        category,
+        "minimap",
+        "hideWorldMapBlackout",
+        "HIDE_WORLD_MAP_BLACKOUT",
+        apply("Minimap", "ApplyWorldMapBlackout")
+    )
     header(layout, L.CATEGORY_QUESTS)
     toggle(
         category,
@@ -352,6 +361,7 @@ local function buildItems(category, layout)
     header(layout, L.CATEGORY_ITEMS)
     toggle(category, "lootVendors", "fastLoot", "FAST_LOOT", apply("LootVendors"))
     toggle(category, "lootVendors", "ammoCount", "AMMO_COUNT", apply("Ammo"))
+    toggle(category, "lootVendors", "easyDelete", "EASY_DELETE", apply("LootVendors", "ApplyEasyDelete"))
     header(layout, L.SECTION_SERVICES)
     toggle(category, "lootVendors", "autoRepair", "AUTO_REPAIR", apply("LootVendors"))
     toggle(
@@ -371,6 +381,10 @@ local function buildChat(category, layout)
     header(layout, L.CATEGORY_CHAT)
     toggle(category, "chat", "cleanChat", "CLEAN_CHAT_FRAME", apply("Chat", "ApplyCleanChat"))
     toggle(category, "chat", "hideCombatLog", "HIDE_COMBAT_LOG", apply("Chat", "ApplyCombatLog"))
+    toggle(category, "chat", "classColors", "CHAT_CLASS_COLORS", apply("Chat", "ApplyClassColors"))
+    action(layout, L.CHAT_COPY, L.CHAT_COPY_BUTTON, function()
+        Murgle.Chat.CopyChat()
+    end, L.CHAT_COPY_HELP)
     choice(category, "chat", "tabs", "CHAT_TABS", {
         { "show", L.CHAT_DEFAULT },
         { "mouseover", L.CHAT_FADE },
@@ -499,6 +513,15 @@ local function buildGraphics(category, layout)
     )
 end
 
+local function buildSocial(category, layout)
+    header(layout, L.CATEGORY_SOCIAL)
+    toggle(category, "social", "blockDuels", "BLOCK_DUELS", apply("Social"))
+    toggle(category, "social", "blockPetDuels", "BLOCK_PET_DUELS", apply("Social"))
+    toggle(category, "social", "blockPartyInvites", "BLOCK_PARTY_INVITES", apply("Social"))
+    toggle(category, "social", "blockFriendRequests", "BLOCK_FRIEND_REQUESTS", apply("Social"))
+    toggle(category, "social", "blockQuestShares", "BLOCK_QUEST_SHARES", apply("Social"))
+end
+
 function Settings.Initialize()
     if root then
         return true
@@ -527,6 +550,7 @@ function Settings.Initialize()
         { L.SECTION_MAP, buildMap },
         { L.SECTION_ITEMS, buildItems },
         { L.SECTION_CHAT, buildChat },
+        { L.CATEGORY_SOCIAL, buildSocial },
         { L.CATEGORY_ERRORS_SOUND, buildSound },
         { L.CATEGORY_GRAPHICS, buildGraphics },
     }) do

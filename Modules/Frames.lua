@@ -208,12 +208,118 @@ function Frames.ApplyActionBarText()
     syncActionBarEvents()
 end
 
+local raidStyled = setmetatable({}, { __mode = "k" })
+local dispelBorders = setmetatable({}, { __mode = "k" })
+local raidHooksInstalled = false
+local DISPEL_COLORS = {
+    Magic = { 0.2, 0.6, 1.0, 0.9 },
+    Curse = { 0.6, 0.0, 1.0, 0.9 },
+    Disease = { 0.6, 0.4, 0.0, 0.9 },
+    Poison = { 0.0, 0.6, 0.0, 0.9 },
+}
+
+local function styleCompactFrame(frame)
+    if
+        not frame
+        or (type(frame.IsForbidden) == "function" and frame:IsForbidden())
+        or (type(InCombatLockdown) == "function" and InCombatLockdown())
+        or not (MurgleDB and MurgleDB.frames and MurgleDB.frames.flatRaidFrames == true)
+    then
+        return
+    end
+    if not raidStyled[frame] then
+        raidStyled[frame] = true
+        if frame.healthBar and type(frame.healthBar.SetStatusBarTexture) == "function" then
+            frame.healthBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+        end
+        if frame.powerBar and type(frame.powerBar.SetStatusBarTexture) == "function" then
+            frame.powerBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+        end
+        if frame.background and type(frame.background.SetColorTexture) == "function" then
+            frame.background:SetColorTexture(0.08, 0.08, 0.08, 0.85)
+        end
+    end
+end
+
+local function updateDispelHighlight(frame)
+    if
+        not frame
+        or (type(frame.IsForbidden) == "function" and frame:IsForbidden())
+        or (type(InCombatLockdown) == "function" and InCombatLockdown())
+    then
+        return
+    end
+    local border = dispelBorders[frame]
+    if not (MurgleDB and MurgleDB.frames and MurgleDB.frames.highlightDispel == true) then
+        if border and type(border.Hide) == "function" then
+            border:Hide()
+        end
+        return
+    end
+    local unit = frame.displayedUnit or frame.unit
+    local foundType
+    if type(unit) == "string" and C_UnitAuras and type(C_UnitAuras.GetAuraDataByIndex) == "function" then
+        for i = 1, 40 do
+            local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, unit, i, "HARMFUL")
+            if not ok or not aura then
+                break
+            end
+            if aura.dispelName and DISPEL_COLORS[aura.dispelName] then
+                foundType = aura.dispelName
+                break
+            end
+        end
+    end
+    if foundType then
+        if not border and type(frame.CreateTexture) == "function" then
+            border = frame:CreateTexture(nil, "OVERLAY")
+            border:SetAllPoints()
+            border:SetTexture("Interface\\Buttons\\WHITE8x8")
+            if type(border.SetBlendMode) == "function" then
+                border:SetBlendMode("ADD")
+            end
+            dispelBorders[frame] = border
+        end
+        if border then
+            local c = DISPEL_COLORS[foundType]
+            if type(border.SetVertexColor) == "function" then
+                border:SetVertexColor(c[1], c[2], c[3], 0.25)
+            end
+            if type(border.Show) == "function" then
+                border:Show()
+            end
+        end
+    elseif border and type(border.Hide) == "function" then
+        border:Hide()
+    end
+end
+
+function Frames.ApplyRaidFrames()
+    local frames = MurgleDB and MurgleDB.frames
+    if not (frames and (frames.flatRaidFrames == true or frames.highlightDispel == true)) then
+        return
+    end
+    if not raidHooksInstalled and type(hooksecurefunc) == "function" then
+        raidHooksInstalled = true
+        if type(DefaultCompactUnitFrameSetup) == "function" then
+            hooksecurefunc("DefaultCompactUnitFrameSetup", styleCompactFrame)
+        end
+        if type(CompactUnitFrame_UpdateHealthColor) == "function" then
+            hooksecurefunc("CompactUnitFrame_UpdateHealthColor", styleCompactFrame)
+        end
+        if type(CompactUnitFrame_UpdateAuras) == "function" then
+            hooksecurefunc("CompactUnitFrame_UpdateAuras", updateDispelHighlight)
+        end
+    end
+end
+
 function Frames.ApplyAll()
     Frames.ApplyPlayerName()
     Frames.ApplyPlayerFrame()
     Frames.ApplyPortraitDamage()
     Frames.ApplyPlayerBadges()
     Frames.ApplyActionBarText()
+    Frames.ApplyRaidFrames()
 end
 
 function Frames.Initialize()

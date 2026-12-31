@@ -424,6 +424,39 @@ function MinimapOptions.ApplyAll()
     end
     MinimapOptions.ApplyClock()
     MinimapOptions.ApplyTracking()
+    MinimapOptions.ApplyWorldMapBlackout()
+end
+
+local worldMapHooked
+function MinimapOptions.ApplyWorldMapBlackout()
+    local hide = MurgleDB and MurgleDB.minimap and MurgleDB.minimap.hideWorldMapBlackout == true
+    local blackout = (WorldMapFrame and WorldMapFrame.BlackoutFrame) or BlackoutWorld
+    if not blackout then
+        return
+    end
+    if hide then
+        if not worldMapHooked and WorldMapFrame and type(WorldMapFrame.HookScript) == "function" then
+            worldMapHooked = true
+            WorldMapFrame:HookScript("OnShow", function()
+                if MurgleDB and MurgleDB.minimap and MurgleDB.minimap.hideWorldMapBlackout == true then
+                    local bf = (WorldMapFrame and WorldMapFrame.BlackoutFrame) or BlackoutWorld
+                    if bf and type(bf.Hide) == "function" then
+                        bf:Hide()
+                    end
+                end
+            end)
+        end
+        if type(blackout.Hide) == "function" then
+            blackout:Hide()
+        end
+    elseif
+        type(blackout.Show) == "function"
+        and WorldMapFrame
+        and type(WorldMapFrame.IsShown) == "function"
+        and WorldMapFrame:IsShown()
+    then
+        blackout:Show()
+    end
 end
 
 local clockRetryFrame

@@ -39,6 +39,7 @@ Murgle.DEFAULTS = {
         cleanSquare = false,
         hideClock = false,
         hideTracking = false,
+        hideWorldMapBlackout = false,
     },
     quests = {
         sparkles = false,
@@ -61,11 +62,13 @@ Murgle.DEFAULTS = {
         sellJunk = false,
         autoRepair = false,
         guildRepair = false,
+        easyDelete = false,
     },
     chat = {
         cleanChat = false,
         tabs = "show",
         hideCombatLog = false,
+        classColors = false,
     },
     frames = {
         hidePlayerName = false,
@@ -74,6 +77,15 @@ Murgle.DEFAULTS = {
         hidePlayerBadges = false,
         hideMacroNames = false,
         hideHotkeyText = false,
+        flatRaidFrames = false,
+        highlightDispel = false,
+    },
+    social = {
+        blockDuels = false,
+        blockPetDuels = false,
+        blockPartyInvites = false,
+        blockFriendRequests = false,
+        blockQuestShares = false,
     },
     tooltip = {
         cursorAnchor = false,

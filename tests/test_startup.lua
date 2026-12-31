@@ -109,7 +109,7 @@ test("corrupt saved categories recover through manifest startup and every settin
         eq(next(state.frames[1].events), nil)
         eq(#state.frames, 1)
         M.Settings.Show()
-        eq(#state.categories, 9)
+        eq(#state.categories, 10)
         eq(state.openCategory, state.categories[1]:GetID())
         M.ResetDB()
         eq(M.GetDeferredCount(), 0)
