@@ -184,16 +184,19 @@ local function showCopyPopup(url)
 end
 
 local function buildAbout(_, layout)
-    header(layout, L.SETTINGS_ROOT_TITLE .. " " .. Murgle.GetVersion(), L.ABOUT_INFO .. " (Author: Jord)")
-    action(layout, L.ABOUT_GITHUB, L.ABOUT_COPY_BUTTON, function()
-        showCopyPopup("https://github.com/Jordinarily/murgle")
-    end, "https://github.com/Jordinarily/murgle")
-    action(layout, L.ABOUT_CURSEFORGE, L.ABOUT_COPY_BUTTON, function()
-        showCopyPopup("https://www.curseforge.com/wow/addons/murgle")
-    end, "https://www.curseforge.com/wow/addons/murgle")
+    header(layout, L.SETTINGS_ROOT_TITLE .. " " .. Murgle.GetVersion(), L.ABOUT_SUBTITLE)
+    header(layout, L.ABOUT_INTRO)
+    header(layout, L.ABOUT_LINKS)
+    header(layout, L.ABOUT_GITHUB)
+    header(layout, L.ABOUT_CURSEFORGE)
     action(layout, L.ABOUT_SUPPORT, L.ABOUT_COPY_BUTTON, function()
         showCopyPopup("https://github.com/sponsors/Jordinarily")
-    end, "https://github.com/sponsors/Jordinarily")
+    end, L.ABOUT_SUPPORT_HELP)
+    header(layout, L.ABOUT_CONTACT)
+    header(layout, L.ABOUT_CHARACTER)
+    header(layout, L.ABOUT_REALM)
+    header(layout, L.ABOUT_BATTLETAG)
+    header(layout, L.ABOUT_CLOSING)
 end
 
 local function buildGeneral(category, layout)
@@ -258,6 +261,7 @@ local function buildCVars(category, layout)
     for _, item in ipairs({
         { "fastWorldPreload", "FAST_WORLD_PRELOAD" },
         { "lowFrameLatency", "LOW_FRAME_LATENCY" },
+        { "sharpen", "GFX_SHARPEN" },
     }) do
         local key, labelKey = item[1], item[2]
         toggle(category, "graphics", key, labelKey, function()
@@ -353,6 +357,7 @@ local function buildMap(category, layout)
     local sparkles = toggle(category, "quests", "sparkles", "QUEST_SPARKLES", apply("Quests"), sparklesAvailable)
     condition(sparkles, sparklesAvailable)
     toggle(category, "quests", "rewardValues", "REWARD_VALUES", apply("Rewards"))
+    toggle(category, "automation", "skipServiceGossip", "SKIP_SERVICE_GOSSIP", apply("Interactions"))
     toggle(category, "automation", "autoSingleGossip", "AUTO_SINGLE_GOSSIP", apply("Interactions"))
     toggle(category, "automation", "autoQuest", "AUTO_QUEST", apply("Automation"))
     toggle(category, "automation", "autoTurnIn", "AUTO_TURN_IN", apply("Automation"))
@@ -375,16 +380,12 @@ local function buildItems(category, layout)
     toggle(category, "lootVendors", "sellJunk", "SELL_JUNK", apply("LootVendors"))
     toggle(category, "lootVendors", "bulkBuy", "BULK_BUY", apply("Commerce"))
     toggle(category, "automation", "trainAll", "TRAIN_ALL", apply("Trainer"))
-    toggle(category, "automation", "skipServiceGossip", "SKIP_SERVICE_GOSSIP", apply("Interactions"))
 end
 local function buildChat(category, layout)
     header(layout, L.CATEGORY_CHAT)
     toggle(category, "chat", "cleanChat", "CLEAN_CHAT_FRAME", apply("Chat", "ApplyCleanChat"))
     toggle(category, "chat", "hideCombatLog", "HIDE_COMBAT_LOG", apply("Chat", "ApplyCombatLog"))
     toggle(category, "chat", "classColors", "CHAT_CLASS_COLORS", apply("Chat", "ApplyClassColors"))
-    action(layout, L.CHAT_COPY, L.CHAT_COPY_BUTTON, function()
-        Murgle.Chat.CopyChat()
-    end, L.CHAT_COPY_HELP)
     choice(category, "chat", "tabs", "CHAT_TABS", {
         { "show", L.CHAT_DEFAULT },
         { "mouseover", L.CHAT_FADE },
@@ -516,7 +517,6 @@ end
 local function buildSocial(category, layout)
     header(layout, L.CATEGORY_SOCIAL)
     toggle(category, "social", "blockDuels", "BLOCK_DUELS", apply("Social"))
-    toggle(category, "social", "blockPetDuels", "BLOCK_PET_DUELS", apply("Social"))
     toggle(category, "social", "blockPartyInvites", "BLOCK_PARTY_INVITES", apply("Social"))
     toggle(category, "social", "blockFriendRequests", "BLOCK_FRIEND_REQUESTS", apply("Social"))
     toggle(category, "social", "blockQuestShares", "BLOCK_QUEST_SHARES", apply("Social"))
@@ -545,19 +545,30 @@ function Settings.Initialize()
     buildAbout(root, layout)
     for _, item in ipairs({
         { L.CATEGORY_GENERAL, buildGeneral },
-        { L.CATEGORY_CVARS, buildCVars },
         { L.SECTION_COMBAT, buildCombat },
         { L.SECTION_MAP, buildMap },
         { L.SECTION_ITEMS, buildItems },
         { L.SECTION_CHAT, buildChat },
         { L.CATEGORY_SOCIAL, buildSocial },
         { L.CATEGORY_ERRORS_SOUND, buildSound },
-        { L.CATEGORY_GRAPHICS, buildGraphics },
+        { L.CATEGORY_CVARS, buildCVars },
     }) do
         local category, sublayout = native.RegisterVerticalLayoutSubcategory(root, item[1])
         item[2](category, sublayout)
     end
     native.RegisterAddOnCategory(root)
+    if SettingsPanel and type(hooksecurefunc) == "function" and type(SettingsPanel.DisplayCategory) == "function" then
+        hooksecurefunc(SettingsPanel, "DisplayCategory", function(panel, category)
+            local btn = panel
+                and panel.Container
+                and panel.Container.SettingsList
+                and panel.Container.SettingsList.Header
+                and panel.Container.SettingsList.Header.DefaultsButton
+            if btn and type(btn.SetShown) == "function" then
+                btn:SetShown(category ~= root)
+            end
+        end)
+    end
     return true
 end
 function Settings.Show()

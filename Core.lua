@@ -145,8 +145,6 @@ local function slashCommand(message)
         Murgle.Settings.Toggle()
     elseif command == "reset" and Murgle.Settings then
         Murgle.Settings.ConfirmReset()
-    elseif command == "copy" and Murgle.Chat and Murgle.Chat.CopyChat then
-        Murgle.Chat.CopyChat()
     else
         print(Murgle.L and Murgle.L.COMMAND_HELP or "/murgle, /murgle r|reset, /murgle v|version")
     end

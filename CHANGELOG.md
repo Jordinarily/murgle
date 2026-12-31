@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.1 — 2026-12-31
+
+- **About Tab Redesign (`Settings.lua`, `Locale.lua`):** Added native subtitle/version line, friendly intro paragraph, plain-text GitHub/CurseForge links, TOS-safe `Copy` button on Support / Donate only, dedicated **Author & In-Game** section (`Uruk Guy`, `EU - PVP (WoW Forever)`, `UrukGuy#2561`), closing feedback note, and hid `DefaultsButton` on the About page.
+- **Category & Feature Streamlining:**
+  - Removed retail-only `Block pet battle duels` (`blockPetDuels`).
+  - Removed `Copy chat` (`/murgle copy`).
+  - Removed the `Graphics` tab (and `disableDrunkEffect` / extra graphics sliders), keeping **Sharpen game image** (`sharpen`) in **CVars → World & Rendering**.
+  - Moved **CVars** to the bottom of the category list.
+  - Exposed **Open flight maps directly** (`skipServiceGossip`) under **Map & Quests**.
+
 ## 1.5.0 — 2026-12-31
 
 - **About & CVars Tabs (`Settings.lua`):** Made **Murgle** the root About landing tab with copyable GitHub, CurseForge, and Support links (`MURGLE_COPY_URL`), moved `General` into its own subcategory, and grouped CVar-driven controls into a dedicated **CVars** tab (`Camera & Nameplates`, `World & Rendering`, `Combat Text`, `Raid performance`).

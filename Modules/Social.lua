@@ -5,7 +5,6 @@ Murgle.Social = Social
 local events
 local eventMap = {
     DUEL_REQUESTED = "blockDuels",
-    PET_BATTLE_PVP_DUEL_REQUESTED = "blockPetDuels",
     PARTY_INVITE_REQUEST = "blockPartyInvites",
     BN_FRIEND_INVITE_ADDED = "blockFriendRequests",
     QUEST_ACCEPT_CONFIRM = "blockQuestShares",
@@ -30,13 +29,6 @@ local function onEvent(_, event, arg1)
         end
         if type(StaticPopup_Hide) == "function" then
             StaticPopup_Hide("DUEL_REQUESTED")
-        end
-    elseif event == "PET_BATTLE_PVP_DUEL_REQUESTED" then
-        if C_PetBattles and type(C_PetBattles.CancelPVPDuel) == "function" then
-            C_PetBattles.CancelPVPDuel()
-        end
-        if type(StaticPopup_Hide) == "function" then
-            StaticPopup_Hide("PET_BATTLE_PVP_DUEL_REQUESTED")
         end
     elseif event == "PARTY_INVITE_REQUEST" then
         if type(DeclineGroup) == "function" then

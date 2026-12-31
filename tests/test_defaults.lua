@@ -70,15 +70,15 @@ end)
 test("legacy interface graphics keys migrate cleanly into graphics category", function()
     local db = M.ApplyDefaults({
         interface = {
-            lowWeatherDensity = true,
-            gfxDrawDistance = true,
             gfxSharpen = true,
+            fastWorldPreload = true,
+            lowFrameLatency = true,
         },
     })
-    eq(db.graphics.weatherDensity, 1)
-    eq(db.graphics.drawDistance, 3)
     eq(db.graphics.sharpen, true)
-    eq(db.interface.lowWeatherDensity, nil)
-    eq(db.interface.gfxDrawDistance, nil)
+    eq(db.graphics.fastWorldPreload, true)
+    eq(db.graphics.lowFrameLatency, true)
     eq(db.interface.gfxSharpen, nil)
+    eq(db.interface.fastWorldPreload, nil)
+    eq(db.interface.lowFrameLatency, nil)
 end)

@@ -3,18 +3,17 @@ local H = dofile("tests/helpers.lua")
 
 test("native Settings registers nine sections once without constructing controls", function()
     UI.withAddon(function(M, s)
-        eq(#s.categories, 10)
+        eq(#s.categories, 9)
         eq(s.categories[1].name, "Murgle")
         local names = {
             "General",
-            "CVars",
             "Combat & Frames",
             "Map & Quests",
             "Items & Services",
             "Chat & Tooltips",
             "Social",
             "Errors & Sound",
-            "Graphics",
+            "CVars",
         }
         for i, name in ipairs(names) do
             eq(s.categories[i + 1].name, name)
@@ -26,7 +25,7 @@ test("native Settings registers nine sections once without constructing controls
         M.Settings.Initialize()
         SlashCmdList.MURGLE("")
         eq(s.openCategory, s.categories[1]:GetID())
-        eq(#s.categories, 10)
+        eq(#s.categories, 9)
         eq(#s.frames, count)
         eq(#UISpecialFrames, 0)
     end)
@@ -139,10 +138,10 @@ test("late native Settings availability registers once and unregisters load list
         end
         assert(listener)
         listener.scripts.OnEvent(listener, "ADDON_LOADED", "Blizzard_Settings")
-        eq(#s.categories, 10)
+        eq(#s.categories, 9)
         eq(next(listener.events), nil)
         M.Settings.Initialize()
-        eq(#s.categories, 10)
+        eq(#s.categories, 9)
     end, function()
         saved = Settings
         Settings = false
@@ -255,17 +254,8 @@ test("loot sparkles control in Map & Quests stays synchronized with DB", functio
     end)
 end)
 
-test("graphics sliders and toggles restore CVar defaults and show inline reload hint", function()
-    local cvars = {
-        groundEffectDensity = "16",
-        ResampleAlwaysSharpen = "0",
-        ffxGlow = "1",
-    }
-    local defaults = {
-        groundEffectDensity = "16",
-        ResampleAlwaysSharpen = "0",
-        ffxGlow = "1",
-    }
+test("sharpen game image toggle applies and restores CVar default", function()
+    local cvars = { ResampleAlwaysSharpen = "0" }
     H.withGlobals({
         GetCVar = function(name)
             return cvars[name]
@@ -275,52 +265,14 @@ test("graphics sliders and toggles restore CVar defaults and show inline reload 
             return true
         end,
         GetCVarDefault = function(name)
-            return defaults[name]
+            return name == "ResampleAlwaysSharpen" and "0" or nil
         end,
     }, function()
-        UI.withAddon(function(M, s)
-            local clutterCtrl = s:control("graphics", "groundClutter")
-            local fmt = clutterCtrl.options.formatters[MinimalSliderWithSteppersMixin.Label.Right]
-            eq(fmt(0), "Default")
-            eq(fmt(1), "Low")
-            eq(fmt(2), "Medium")
-            eq(fmt(3), "High")
-
-            s:setting("graphics", "groundClutter"):SetValue(2)
-            eq(cvars.groundEffectDensity, "128")
-            s:setting("graphics", "groundClutter"):SetValue(3)
-            eq(cvars.groundEffectDensity, "256")
-            -- Returning to Default (0) restores native CVar default
-            s:setting("graphics", "groundClutter"):SetValue(0)
-            eq(cvars.groundEffectDensity, "16")
-
-            -- Untoggling a graphics toggle restores native CVar default
+        UI.withAddon(function(_, s)
             s:setting("graphics", "sharpen"):SetValue(true)
             eq(cvars.ResampleAlwaysSharpen, "1")
             s:setting("graphics", "sharpen"):SetValue(false)
             eq(cvars.ResampleAlwaysSharpen, "0")
-
-            -- Reload hint appears in Graphics section without any popup
-            eq(#s.popups, 0)
-            local foundHint = false
-            for _, c in ipairs(s.controls) do
-                if type(c.name) == "string" and c.name:find(M.L.RELOAD_HINT, 1, true) then
-                    foundHint = true
-                end
-            end
-            assert(foundHint, "reload hint must appear inline in Graphics settings")
-
-            -- Reset button sets all graphics options back to default
-            s:setting("graphics", "disableFfxGlow"):SetValue(true)
-            eq(cvars.ffxGlow, "0")
-            for _, c in ipairs(s.controls) do
-                if c.buttonText == M.L.GFX_RESET_BUTTON then
-                    c.buttonClick()
-                end
-            end
-            eq(MurgleDB.graphics.disableFfxGlow, false)
-            eq(cvars.ffxGlow, "1")
-            eq(#s.popups, 0)
         end)
     end)
 end)
@@ -379,17 +331,6 @@ test("FCT and raid CVars apply and restore defaults cleanly", function()
             eq(cvars.floatingCombatTextCombatDamage, "1")
             eq(cvars.raidGraphicsGroundClutter, "5")
             eq(cvars.raidFramesDisplayOnlyDispellableDebuffs, "0")
-
-            -- Drunk effect shares ffxGlow safely with disableFfxGlow
-            s:setting("graphics", "disableFfxGlow"):SetValue(true)
-            s:setting("graphics", "disableDrunkEffect"):SetValue(true)
-            eq(cvars.ffxNether, "0")
-            eq(cvars.ffxGlow, "0")
-            s:setting("graphics", "disableDrunkEffect"):SetValue(false)
-            eq(cvars.ffxNether, "1")
-            eq(cvars.ffxGlow, "0", "ffxGlow remains 0 while disableFfxGlow is on")
-            s:setting("graphics", "disableFfxGlow"):SetValue(false)
-            eq(cvars.ffxGlow, "1")
         end)
     end)
 end)
