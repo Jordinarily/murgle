@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.0 — 2026-12-31
+
+- **About & CVars Tabs (`Settings.lua`):** Made **Murgle** the root About landing tab with copyable GitHub, CurseForge, and Support links (`MURGLE_COPY_URL`), moved `General` into its own subcategory, and grouped CVar-driven controls into a dedicated **CVars** tab (`Camera & Nameplates`, `World & Rendering`, `Combat Text`, `Raid performance`).
+- **Social & Invite Blockers (`Modules/Social.lua`):** Added `Social` subcategory with toggles to decline duels, pet-battle duels, party invites, Battle.net friend requests, and shared quests (with Shift-key bypass).
+- **Chat QoL (`Modules/Chat.lua`):** Added `Class colors in chat` and `Copy chat` (`/murgle copy` and settings button).
+- **Map Cleanup (`Modules/Minimap.lua`):** Added `Remove world map blackout` to hide `WorldMapFrame` blackout backdrop on open.
+- **Easier Item Destroy (`Modules/LootVendors.lua`):** Added `Auto-fill DELETE on item destroy` (`DELETE_ITEM_CONFIRM` editbox pre-fill).
+- **Party/Raid Frame & Dispel Polish (`Modules/Frames.lua`):** Added `Flat party/raid frames` (`WHITE8x8` bars/dark backing) and `Highlight dispellable debuffs` on `CompactUnitFrame`, guarded by `IsForbidden()` and `InCombatLockdown()`.
+- **UI Polish:** Shortened `Important & dispellable raid debuffs` to prevent truncation.
+
 ## 1.4.9 — 2026-12-21
 
 - Fixed untoggling General CVar options (`maxCameraZoom`, `instantQuestText`, `disableTutorials`, `maxNameplateDistance`) in `Modules/Interface.lua` so native Blizzard defaults are restored even after `/reload`.
