@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.3 — 2026-12-31
+
+- Removed the `hooksecurefunc(SettingsPanel, "DisplayCategory", ...)` hook in `Settings.lua` to avoid touching `SettingsPanel` / `DefaultsButton` directly.
+
 ## 1.5.2 — 2026-12-31
 
 - **About Page Canvas Layout (`Settings.lua`):** Switched the **Murgle** root About tab to `Settings.RegisterCanvasLayoutCategory` with proper word-wrapping (`SetWordWrap(true)`) and compact spacing so the entire page fits cleanly on one screen with zero scrolling and zero horizontal clipping.
