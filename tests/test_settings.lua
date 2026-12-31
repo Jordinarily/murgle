@@ -1,11 +1,13 @@
 local UI = dofile("tests/ui_helpers.lua")
 local H = dofile("tests/helpers.lua")
 
-test("native Settings registers seven sections once without constructing controls", function()
+test("native Settings registers nine sections once without constructing controls", function()
     UI.withAddon(function(M, s)
-        eq(#s.categories, 7)
-        eq(s.categories[1].name, "Murgle (General)")
+        eq(#s.categories, 9)
+        eq(s.categories[1].name, "Murgle")
         local names = {
+            "General",
+            "CVars",
             "Combat & Frames",
             "Map & Quests",
             "Items & Services",
@@ -23,7 +25,7 @@ test("native Settings registers seven sections once without constructing control
         M.Settings.Initialize()
         SlashCmdList.MURGLE("")
         eq(s.openCategory, s.categories[1]:GetID())
-        eq(#s.categories, 7)
+        eq(#s.categories, 9)
         eq(#s.frames, count)
         eq(#UISpecialFrames, 0)
     end)
@@ -136,10 +138,10 @@ test("late native Settings availability registers once and unregisters load list
         end
         assert(listener)
         listener.scripts.OnEvent(listener, "ADDON_LOADED", "Blizzard_Settings")
-        eq(#s.categories, 7)
+        eq(#s.categories, 9)
         eq(next(listener.events), nil)
         M.Settings.Initialize()
-        eq(#s.categories, 7)
+        eq(#s.categories, 9)
     end, function()
         saved = Settings
         Settings = false

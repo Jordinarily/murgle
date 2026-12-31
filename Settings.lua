@@ -6,7 +6,7 @@ Murgle.Settings = Settings
 -- Forever eac30af: Blizzard_Settings_Shared/{Blizzard_Settings,
 -- Blizzard_Setting,Blizzard_SettingControls,Blizzard_SettingsInbound}.lua.
 -- These register native list initializers; Blizzard creates visible controls.
-local native, root, loading
+local native, root, loading, markGraphicsDirty
 local variables, initializers, parents = {}, {}, {}
 local function defaulting()
     return SettingsPanel
@@ -154,6 +154,48 @@ local function parentEnabled(group, key, expected)
     parents[predicate] = group .. "_" .. key
     return predicate
 end
+local function showCopyPopup(url)
+    if not StaticPopupDialogs then
+        return
+    end
+    if not StaticPopupDialogs.MURGLE_COPY_URL then
+        StaticPopupDialogs.MURGLE_COPY_URL = {
+            text = L.ABOUT_COPY_PROMPT,
+            button1 = CLOSE or "Close",
+            hasEditBox = true,
+            OnShow = function(self, data)
+                if self.editBox then
+                    self.editBox:SetText(data or "")
+                    self.editBox:HighlightText()
+                    self.editBox:SetFocus()
+                end
+            end,
+            EditBoxOnEscapePressed = function(self)
+                self:GetParent():Hide()
+            end,
+            timeout = 0,
+            whileDead = true,
+            hideOnEscape = true,
+        }
+    end
+    if type(StaticPopup_Show) == "function" then
+        StaticPopup_Show("MURGLE_COPY_URL", nil, nil, url)
+    end
+end
+
+local function buildAbout(_, layout)
+    header(layout, L.SETTINGS_ROOT_TITLE .. " " .. Murgle.GetVersion(), L.ABOUT_INFO .. " (Author: Jord)")
+    action(layout, L.ABOUT_GITHUB, L.ABOUT_COPY_BUTTON, function()
+        showCopyPopup("https://github.com/Jordinarily/murgle")
+    end, "https://github.com/Jordinarily/murgle")
+    action(layout, L.ABOUT_CURSEFORGE, L.ABOUT_COPY_BUTTON, function()
+        showCopyPopup("https://www.curseforge.com/wow/addons/murgle")
+    end, "https://www.curseforge.com/wow/addons/murgle")
+    action(layout, L.ABOUT_SUPPORT, L.ABOUT_COPY_BUTTON, function()
+        showCopyPopup("https://github.com/sponsors/Jordinarily")
+    end, "https://github.com/sponsors/Jordinarily")
+end
+
 local function buildGeneral(category, layout)
     header(layout, L.SECTION_GENERAL, L.SECTION_GENERAL_HELP)
     for _, item in ipairs({
@@ -167,14 +209,18 @@ local function buildGeneral(category, layout)
         toggle(category, "interface", item[1], item[2], apply("Interface", item[3]))
     end
     toggle(category, "interface", "buffTriangleMouseover", "BUFF_TRIANGLE_HOVER", apply("Buffs"))
-    for _, item in ipairs({
-        { "instantQuestText", "INSTANT_QUEST_TEXT", "ApplyCVars" },
-        { "disableTutorials", "DISABLE_TUTORIALS", "ApplyCVars" },
-        { "maxNameplateDistance", "MAX_NAMEPLATE_DISTANCE", "ApplyCVars" },
-        { "maxCameraZoom", "MAX_CAMERA_ZOOM", "ApplyCVars" },
-    }) do
-        toggle(category, "interface", item[1], item[2], apply("Interface", item[3], item[1]))
-    end
+    header(layout, L.CATEGORY_AUTOMATION, L.WORLD_REFRESH_SCOPE_NOTE)
+    toggle(category, "automation", "autoWorldRefresh", "AUTO_WORLD_REFRESH", apply("Automation"))
+    choice(category, "automation", "worldRefreshMode", "WORLD_REFRESH_ACTION", {
+        { "hideOnly", L.WORLD_REFRESH_HIDE_ONLY },
+        { "acceptAndHide", L.WORLD_REFRESH_ACCEPT_HIDE },
+    }, apply("Automation"), parentEnabled("automation", "autoWorldRefresh"))
+    toggle(category, "automation", "autoReleaseBG", "AUTO_RELEASE_BG", apply("Automation"))
+end
+
+local function buildCVars(category, layout)
+    header(layout, L.CVARS_CAMERA_NAMEPLATES)
+    toggle(category, "interface", "maxCameraZoom", "MAX_CAMERA_ZOOM", apply("Interface", "ApplyCVars", "maxCameraZoom"))
     local function zoomAvailable()
         return Murgle.Interface.GetCameraZoomSpeed() ~= nil
     end
@@ -186,13 +232,63 @@ local function buildGeneral(category, layout)
         return tostring(math.floor(value + 0.5))
     end)
     native.CreateSlider(category, zoom, zoomOptions, L.CAMERA_ZOOM_SPEED_HELP):AddModifyPredicate(zoomAvailable)
-    header(layout, L.CATEGORY_AUTOMATION, L.WORLD_REFRESH_SCOPE_NOTE)
-    toggle(category, "automation", "autoWorldRefresh", "AUTO_WORLD_REFRESH", apply("Automation"))
-    choice(category, "automation", "worldRefreshMode", "WORLD_REFRESH_ACTION", {
-        { "hideOnly", L.WORLD_REFRESH_HIDE_ONLY },
-        { "acceptAndHide", L.WORLD_REFRESH_ACCEPT_HIDE },
-    }, apply("Automation"), parentEnabled("automation", "autoWorldRefresh"))
-    toggle(category, "automation", "autoReleaseBG", "AUTO_RELEASE_BG", apply("Automation"))
+    toggle(
+        category,
+        "interface",
+        "maxNameplateDistance",
+        "MAX_NAMEPLATE_DISTANCE",
+        apply("Interface", "ApplyCVars", "maxNameplateDistance")
+    )
+
+    header(layout, L.CVARS_WORLD_RENDERING)
+    toggle(
+        category,
+        "interface",
+        "instantQuestText",
+        "INSTANT_QUEST_TEXT",
+        apply("Interface", "ApplyCVars", "instantQuestText")
+    )
+    toggle(
+        category,
+        "interface",
+        "disableTutorials",
+        "DISABLE_TUTORIALS",
+        apply("Interface", "ApplyCVars", "disableTutorials")
+    )
+    for _, item in ipairs({
+        { "fastWorldPreload", "FAST_WORLD_PRELOAD" },
+        { "lowFrameLatency", "LOW_FRAME_LATENCY" },
+    }) do
+        local key, labelKey = item[1], item[2]
+        toggle(category, "graphics", key, labelKey, function()
+            Murgle.Interface.ApplyGraphics(key)
+            markGraphicsDirty()
+        end)
+    end
+
+    header(layout, L.CVARS_COMBAT_TEXT)
+    for _, item in ipairs({
+        { "hideCombatDamage", "HIDE_COMBAT_DAMAGE" },
+        { "hideCombatHealing", "HIDE_COMBAT_HEALING" },
+    }) do
+        local key, labelKey = item[1], item[2]
+        toggle(category, "graphics", key, labelKey, function()
+            Murgle.Interface.ApplyGraphics(key)
+            markGraphicsDirty()
+        end)
+    end
+
+    header(layout, L.CVARS_RAID_PERFORMANCE)
+    for _, item in ipairs({
+        { "raidClarity", "RAID_CLARITY" },
+        { "raidDispellableDebuffs", "RAID_DISPELLABLE_DEBUFFS" },
+    }) do
+        local key, labelKey = item[1], item[2]
+        toggle(category, "graphics", key, labelKey, function()
+            Murgle.Interface.ApplyGraphics(key)
+            markGraphicsDirty()
+        end)
+    end
 end
 local function buildCombat(category, layout)
     header(layout, L.SPELL_QUEUE, L.SPELL_QUEUE_HELP)
@@ -341,7 +437,7 @@ local function setInitializerTitle(init, text)
     end
 end
 
-local function markGraphicsDirty()
+markGraphicsDirty = function()
     graphicsDirty = true
     setInitializerTitle(graphicsResetAction, L.RELOAD_HINT)
     Settings.Refresh()
@@ -384,12 +480,6 @@ local function buildGraphics(category, layout)
         { "sharpen", "GFX_SHARPEN" },
         { "disableFfxGlow", "DISABLE_FFX_GLOW" },
         { "disableDrunkEffect", "DISABLE_DRUNK_EFFECT" },
-        { "fastWorldPreload", "FAST_WORLD_PRELOAD" },
-        { "lowFrameLatency", "LOW_FRAME_LATENCY" },
-        { "hideCombatDamage", "HIDE_COMBAT_DAMAGE" },
-        { "hideCombatHealing", "HIDE_COMBAT_HEALING" },
-        { "raidClarity", "RAID_CLARITY" },
-        { "raidDispellableDebuffs", "RAID_DISPELLABLE_DEBUFFS" },
     }) do
         local key, labelKey = item[1], item[2]
         toggle(category, "graphics", key, labelKey, function()
@@ -429,8 +519,10 @@ function Settings.Initialize()
     native = _G.Settings
     local layout
     root, layout = native.RegisterVerticalLayoutCategory(L.SETTINGS_ROOT_TITLE)
-    buildGeneral(root, layout)
+    buildAbout(root, layout)
     for _, item in ipairs({
+        { L.CATEGORY_GENERAL, buildGeneral },
+        { L.CATEGORY_CVARS, buildCVars },
         { L.SECTION_COMBAT, buildCombat },
         { L.SECTION_MAP, buildMap },
         { L.SECTION_ITEMS, buildItems },
