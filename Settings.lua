@@ -633,18 +633,6 @@ function Settings.Initialize()
         item[2](category, sublayout)
     end
     native.RegisterAddOnCategory(root)
-    if SettingsPanel and type(hooksecurefunc) == "function" and type(SettingsPanel.DisplayCategory) == "function" then
-        hooksecurefunc(SettingsPanel, "DisplayCategory", function(panel, category)
-            local btn = panel
-                and panel.Container
-                and panel.Container.SettingsList
-                and panel.Container.SettingsList.Header
-                and panel.Container.SettingsList.Header.DefaultsButton
-            if btn and type(btn.SetShown) == "function" then
-                btn:SetShown(category ~= root)
-            end
-        end)
-    end
     return true
 end
 function Settings.Show()
